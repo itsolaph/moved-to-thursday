@@ -4,7 +4,7 @@ export PYTHONPATH := src
 export MTT_UID := $(shell id -u)
 export MTT_GID := $(shell id -g)
 
-.PHONY: record-demo up down reset seed mail trap run eval test e2e kill resume undo replay lint record
+.PHONY: record-demo up down reset seed mail trap run eval test e2e kill resume undo replay lint record mutants prove
 
 up:            ## build and start GreenMail, Radicale, agent loop, dashboard (:8080, or DASHBOARD_PORT); LLM=replay by default
 	mkdir -p state traces drop
@@ -37,6 +37,12 @@ test: lint     ## unit + scenario tests, no docker
 
 lint:
 	.venv/bin/ruff check src tests scripts
+
+mutants:       ## re-introduce each fixed bug in a scratch copy of src/ and check that its property test fails
+	$(PY) scripts/mutants.py
+
+prove:         ## slow proofs: CrossHair contracts + exhaustive enumerations (excluded from `make test`)
+	$(PY) -m pytest -q -m prove tests/test_proofs.py
 
 e2e:           ## full stack: needs `make up seed mail` first
 	$(PY) -m pytest -q -m e2e tests/e2e
