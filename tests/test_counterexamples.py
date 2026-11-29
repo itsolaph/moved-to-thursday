@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from hypothesis import given
 from hypothesis import strategies as st
-from props import NOW, prop, tmpdir
+from props import NOW, make_agent, mini_world, prop, tmpdir
 
 from mtt.audit import Audit
 from mtt.calendar_store import FakeCalendar
@@ -32,3 +32,22 @@ def test_c1_undoing_an_undo_record_or_a_derived_id_is_refused_not_a_crash(prefix
         assert not ok and msg
         assert cal.get_event("evt-0@mtt.test").ics == state
 
+
+
+# ---- C2: mail without a Message-ID is not re-queued on every poll
+@prop(10)
+@given(polls=st.integers(2, 4))
+def test_c2_an_email_without_message_id_is_processed_once_and_later_polls_are_idle(polls):
+    from mtt.mailbox import FakeMailbox
+    from mtt.scenario import build_eml
+    w = mini_world(1)
+    raw = b"".join(ln for ln in build_eml(w["emails"][0]).splitlines(keepends=True) if not ln.lower().startswith(b"message-id:"))
+    assert b"Message-ID" not in raw
+    with tmpdir() as root:
+        _, cal, agent = make_agent(root, w, mailbox=FakeMailbox([raw]))
+        assert agent.run_once("first").messages == 1
+        files = sorted(p.name for p in (root / "traces").glob("*"))
+        for i in range(polls):
+            S = agent.run_once(f"later-{i}")
+            assert S.status == "idle" and S.messages == 0 and S.duplicates == 0
+        assert sorted(p.name for p in (root / "traces").glob("*")) == files
