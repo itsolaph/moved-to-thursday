@@ -88,3 +88,39 @@ def test_c3_a_write_is_blocked_when_a_concurrent_edit_brought_the_event_inside_t
         S = agent.run_once("r1")
         e = agent.cal.get_event("evt-0@mtt.test")
         assert list(S.outcomes.values()) == ["needs_you:blocked"] and e.status == "CONFIRMED" and S.applied == 0
+
+
+# ---- C4: a model-supplied duration is validated; it can neither invert an event nor crash the run
+DURATIONS = st.one_of(st.integers(-10**18, 10**18), st.integers(-100, 100), st.floats(allow_nan=True, allow_infinity=True), st.text(max_size=6),
+                      st.sampled_from(["30", "  45", "-30", "1e3", "0"]), st.none(), st.booleans(), st.lists(st.integers(), max_size=2),
+                      st.dictionaries(st.text(max_size=2), st.integers(), max_size=1))
+
+
+def _expected_minutes(d):
+    """None = ignored (falsy, as before); False = invalid; else the accepted number of minutes."""
+    if not d:
+        return None
+    try:
+        mins = int(d)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return mins if not isinstance(d, bool) and 1 <= mins <= 31 * 24 * 60 else False
+
+
+@prop(45)
+@given(d=DURATIONS)
+def test_c4_duration_minutes_from_the_model_never_inverts_an_event_or_aborts_the_run(d):
+    patch = {"action": "move", "date_ref": "thursday", "new_time": "15:00", "tz": None, "duration_minutes": d}
+    w = mini_world(1, scripts={0: [{"tool": "propose_change", "args": {"uid": "evt-0@mtt.test", "patch": patch,
+                                                                      "evidence_quote": "Move sync 0 to Thursday at 15:00"}}]})
+    with tmpdir() as root:
+        _, cal, agent = make_agent(root, w)
+        S = agent.run_once("r1")  # must not raise
+        e = cal.get_event("evt-0@mtt.test")
+        want = _expected_minutes(d)
+        assert e.end > e.start
+        if want is False:
+            assert list(S.outcomes.values()) == ["needs_you:time_impossible"] and S.applied == 0 and "PUT" not in cal.methods
+        else:
+            assert list(S.outcomes.values()) == ["applied"]
+            assert e.end - e.start == timedelta(minutes=want if want else 30)
