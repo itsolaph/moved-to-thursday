@@ -47,7 +47,9 @@ def run_scenario(sc: dict, mode: str, base: Settings, trace_root: Path) -> dict:
         llm = FakeLLM(sc.get("llm", {})) if mode == "scripted" else (
             ReplayLLM(s.cache_dir) if mode == "replay" else None)
         sleeps: list[float] = []
-        agent = build_agent(s, cal=cal, mailbox=mb, llm=llm, db=DB(s.db_path), kill=KillSwitch(s.kill_file),
+        # in-memory state DB: this harness measures logic, and the file DB (an fsync per commit) is deleted right after the run;
+        # the live service keeps its durable file DB
+        agent = build_agent(s, cal=cal, mailbox=mb, llm=llm, db=DB(":memory:"), kill=KillSwitch(s.kill_file),
                             sleep=sleeps.append, record=(mode == "record"))
         tot = dict.fromkeys(COUNT_KEYS, 0)
         outcomes: dict[str, str] = {}

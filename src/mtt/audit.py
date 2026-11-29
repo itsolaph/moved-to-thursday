@@ -37,7 +37,7 @@ class Audit:
         with open(self.path, "a", encoding="utf-8") as f:  # append-only
             f.write(line + "\n")
         self.db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES(?,?,?,?,?)",
-                        (self.run_id, rec["seq"], rec["ts"], rec["type"], line))
+                        (self.run_id, rec["seq"], rec["ts"], rec["type"], line), durable=False)
 
     def emit(self, type_: str, **body) -> dict:
         with self._lock:

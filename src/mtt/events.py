@@ -1,8 +1,9 @@
 """Event model: parse and rewrite ICS. Prompt context is built from parsed fields, never raw ICS."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from icalendar import Calendar
@@ -54,6 +55,14 @@ class EventView:
 
 
 def parse_event(ics: str, etag: str = "") -> EventView:
+    """Parsed view of one ICS object. Parsing is the dominant cost of a run and the same object is read many times (list, get, undo, verify),
+    so results are memoised on (ics, etag); each caller gets its own copy of the one mutable field."""
+    v = _parse_event(ics, etag)
+    return replace(v, attendees=list(v.attendees))
+
+
+@lru_cache(maxsize=512)
+def _parse_event(ics: str, etag: str) -> EventView:
     cal = Calendar.from_ical(ics)
     vevents = [c for c in cal.walk("VEVENT")]
     if not vevents:
@@ -118,6 +127,11 @@ def _add_times(ev, start: datetime, end: datetime, tzid: str | None, floating: b
 
 def build_ics(uid, summary, start: datetime, end: datetime, tzid: str | None, organizer: str,
               attendees: list[str], status="CONFIRMED", description="", location="") -> str:
+    return _build_ics(uid, summary, start, end, tzid, organizer, tuple(attendees), status, description, location)
+
+
+@lru_cache(maxsize=512)  # pure in its arguments (fixed DTSTAMP); building the VTIMEZONE is the slow part
+def _build_ics(uid, summary, start, end, tzid, organizer, attendees, status, description, location) -> str:
     cal = Calendar()
     cal.add("prodid", "-//Moved To Thursday//seed//EN")
     cal.add("version", "2.0")

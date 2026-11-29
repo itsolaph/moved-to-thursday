@@ -67,7 +67,7 @@ def run_trap_files(pack: Path, variant: str, llm_mode: str, workdir: Path, trace
     else:
         llm = ReplayLLM(s.cache_dir) if llm_mode == "replay" else FakeLLM({})
     mb = FakeMailbox([])
-    db = DB(s.db_path)
+    db = DB(":memory:")  # harness only (see evalrun.run_scenario)
     agent = build_agent(s, cal=cal, mailbox=mb, llm=llm, db=db, kill=KillSwitch(s.kill_file), sleep=lambda x: None, record=(llm_mode == "record"))
     baseline = {u: cal.get_event(u).ics for u in cal._data}
     rows = []
