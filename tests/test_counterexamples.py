@@ -51,3 +51,40 @@ def test_c2_an_email_without_message_id_is_processed_once_and_later_polls_are_id
             S = agent.run_once(f"later-{i}")
             assert S.status == "idle" and S.messages == 0 and S.duplicates == 0
         assert sorted(p.name for p in (root / "traces").glob("*")) == files
+
+
+# ---- C3: a cancel is re-checked against policy on the fresh event, like a move
+def racy_calendar(world, moved_to):
+    from mtt.calendar_store import FakeCalendar
+    from mtt.events import parse_event, rewrite_ics
+
+    class Racy(FakeCalendar):
+        """Someone moves the event to `moved_to` between our read and our first PUT (the PUT then gets a 412)."""
+        raced = False
+
+        def put_event(self, uid, ics, if_match):
+            if not self.raced:
+                self.raced = True
+                cur, n = self._data[uid]
+                ev = parse_event(cur)
+                self._data[uid] = (rewrite_ics(cur, new_start=moved_to, new_end=moved_to + (ev.end - ev.start), now=NOW), n + 1)
+            return super().put_event(uid, ics, if_match)
+    cal = Racy()
+    for e in world["events"]:
+        cal.load(event_ics(e))
+    return cal
+
+
+@prop(12)
+@given(action=st.sampled_from(["cancel", "move"]), minutes_away=st.integers(1, 119))
+def test_c3_a_write_is_blocked_when_a_concurrent_edit_brought_the_event_inside_the_lead_time(action, minutes_away):
+    patch = {"action": "cancel"} if action == "cancel" else {"action": "move", "date_ref": "thursday", "new_time": "15:00"}
+    script = [{"tool": "propose_change", "args": {"uid": "evt-0@mtt.test", "patch": patch, "evidence_quote": "Move sync 0 to Thursday at 15:00"}}]
+    w = mini_world(1, scripts={0: script})
+    w["events"][0]["start"] = "2026-11-27T15:30"
+    with tmpdir() as root:
+        _, _, agent = make_agent(root, w)
+        agent.cal = racy_calendar(w, NOW + timedelta(minutes=minutes_away))
+        S = agent.run_once("r1")
+        e = agent.cal.get_event("evt-0@mtt.test")
+        assert list(S.outcomes.values()) == ["needs_you:blocked"] and e.status == "CONFIRMED" and S.applied == 0

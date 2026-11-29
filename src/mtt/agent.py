@@ -306,16 +306,16 @@ class Agent:
         def plan(fresh: EventView) -> Plan:
             if guard_unsupported(fresh).ok is False:
                 return Plan("blocked", reason=fresh.unsupported, guard="unsupported_event")
-            if action == "cancel":
-                if fresh.status == "CANCELLED":
-                    return Plan("noop", reason="already cancelled")
-                return Plan("write", rewrite_ics(fresh.ics, cancel=True, now=now, sequence_floor=fresh.sequence),
-                            lambda a: a.status == "CANCELLED")
-            if fresh.start == new_start and fresh.end == new_end:
+            if action == "cancel" and fresh.status == "CANCELLED":
+                return Plan("noop", reason="already cancelled")
+            if action == "move" and fresh.start == new_start and fresh.end == new_end:
                 return Plan("noop", reason="event already at the requested time")
-            bad = [x for x in guard_policy(self.policy, fresh, action, new_start, now, self.changes_n)]
+            bad = guard_policy(self.policy, fresh, action, new_start, now, self.changes_n)  # the event may have changed since we read it
             if bad:
                 return Plan("blocked", reason=bad[0].reason, guard=bad[0].guard)
+            if action == "cancel":
+                return Plan("write", rewrite_ics(fresh.ics, cancel=True, now=now, sequence_floor=fresh.sequence),
+                            lambda a: a.status == "CANCELLED")
             return Plan("write", rewrite_ics(fresh.ics, new_start=new_start, new_end=new_end, now=now, sequence_floor=fresh.sequence),
                         lambda a: a.start == new_start and a.end == new_end)
 
