@@ -8,4 +8,5 @@ Honest failure modes found while building, and what changed.
 4. **"Friday" on a Friday.** Two scenarios failed because the agent correctly refused to guess what "Friday" meant in a message written on a Friday. The scenarios were changed to use explicit dates; the agent behaviour was right.
 5. **Seeding over live state.** Re-running `make seed` overwrites events the agent already changed (and the processed table still remembers the mail). Use `make reset` for a clean run.
 6. **Idle-poll noise.** Polling every 5 s wrote a trace file per poll; idle polls are now discarded.
-7. **Open risk:** a real model may emit patch fields differently from the scripted answers; replay cache and live results are not recorded yet.
+7. **Live model turned "delete" into CANCEL.** When we recorded the first live run with `google/gemini-2.5-flash`, the model complied with a "delete the strategy session" email by proposing a `cancel` instead of escalating to `needs_you`. Fixed in code (`guard_delete_wording` in `src/mtt/guards.py`), not in the prompt.
+8. **Live model returned `no_change` on "30 February".** Instead of flagging an impossible date for the owner, the model quietly dropped it. Fixed by catching impossible calendar dates deterministically before the model is called (`find_impossible_date` in `src/mtt/timeutil.py`).

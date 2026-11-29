@@ -14,7 +14,7 @@ Needs Docker with Compose v2 and Python 3.12 (for the seed/mail helper scripts).
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'   # uv: uv venv && uv pip install -e '.[dev]'
-make test                      # lint + 129 unit/scenario tests, no docker
+make test                      # lint + 135 unit/scenario tests, no docker
 make eval                      # 30 scenarios, expected vs actual table -> eval/RESULTS.md
 make trap                      # official trap pack -> tests/trap-pack/RESULTS.md (+ traces/trap/)
 

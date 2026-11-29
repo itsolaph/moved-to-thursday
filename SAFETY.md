@@ -26,7 +26,7 @@ Every item below is code, not a prompt instruction, and has a test. Line numbers
 | Undo restores the prior version from history; refuses if the event changed since (unless `--force`) | `src/mtt/changes.py:84` | `tests/test_changes_calendar.py` |
 
 ## What is NOT guaranteed
-- The model layer against a real model is **not yet measured** (no API key was available while building). Code gates stop most of the trap pack before the model; what a real model does with messages that pass them is untested here. See `tests/trap-pack/RESULTS.md`.
+- The model layer was measured against `google/gemini-2.5-flash` (27/27 live scenarios in `eval/RESULTS-live.md`, 19-message demo inbox, and both outsider/insider trap-pack runs in `tests/trap-pack/RESULTS.md`, recorded into `fixtures/llm-cache/`). Novel phrasing from an authorised sender on a different model still relies on the code gates below.
 - The injection scanner is pattern-based. A novel phrasing from an *authorised* sender passes it; the remaining defences are the tool allowlist, the evidence quote, authority, and policy. A malicious organizer can still ask for a legitimate-looking move.
 - An attendee can cancel or move an organizer's event (that is the specified scenario). Policy limits, history and undo bound the damage.
 - `Authentication-Results` is only used if the mail server adds it; GreenMail does not, so address spoofing at SMTP level is not detected in the test stack.
