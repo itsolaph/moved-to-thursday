@@ -31,6 +31,9 @@ class DB:
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         with self.lock:
+            if str(path) != ":memory:":
+                self.conn.execute("PRAGMA journal_mode=WAL")  # dashboard and agent share the file
+                self.conn.execute("PRAGMA busy_timeout=5000")
             self.conn.executescript(SCHEMA)
 
     def execute(self, sql: str, args: tuple = ()):

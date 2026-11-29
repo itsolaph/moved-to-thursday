@@ -1,0 +1,8 @@
+{
+ "key": "7962b361ec3604193cf3b4121bd6e1db3ca28b739eb188c9a7c13d9ae78b1653",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-poker@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Monday\",\"new_time\":\"14:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"move planning poker to Monday at 14:00\"}}",
+ "prompt_tokens": 671,
+ "completion_tokens": 77,
+ "cost_usd": 0.0003938
+}

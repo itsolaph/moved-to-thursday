@@ -1,0 +1,8 @@
+{
+ "key": "d33bc214f9343b49c6adc139c1a497004720f3377d6b586eb5d428f560f03a70",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-oneone@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Thursday\",\"new_time\":\"14:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Moving our one-on-one to Thursday at 14:00\"}}",
+ "prompt_tokens": 1442,
+ "completion_tokens": 81,
+ "cost_usd": 0.0006351
+}

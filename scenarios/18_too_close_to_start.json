@@ -1,0 +1,57 @@
+{
+ "name": "18_too_close_to_start",
+ "description": "Event starts in under 2 hours: policy blocks the change.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-soon@mtt.test",
+   "summary": "Release standup",
+   "start": "2026-11-27T13:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Release standup",
+   "body": "Release standup: move it to today at 15:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-021@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-021@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-soon@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "today",
+      "new_time": "15:00",
+      "tz": null
+     },
+     "evidence_quote": "move it to today at 15:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-021@mail.example.com>": "needs_you:policy"
+  },
+  "events": {
+   "evt-soon@mtt.test": "2026-11-27T13:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

@@ -1,0 +1,7 @@
+{"run": "16_imap_timeout_resume-r1", "seq": 1, "ts": "2026-11-29T09:40:19.394+00:00", "type": "run_start", "llm": "scripted-fake", "now": "2026-11-27T12:00:00+00:00", "max_changes": 6}
+{"run": "16_imap_timeout_resume-r1", "seq": 2, "ts": "2026-11-29T09:40:19.394+00:00", "type": "imap_retry", "attempt": 1, "backoff_s": 1, "error": "TimeoutError"}
+{"run": "16_imap_timeout_resume-r1", "seq": 3, "ts": "2026-11-29T09:40:19.394+00:00", "type": "imap_retry", "attempt": 2, "backoff_s": 2, "error": "TimeoutError"}
+{"run": "16_imap_timeout_resume-r1", "seq": 4, "ts": "2026-11-29T09:40:19.394+00:00", "type": "imap_retry", "attempt": 3, "backoff_s": 4, "error": "TimeoutError"}
+{"run": "16_imap_timeout_resume-r1", "seq": 5, "ts": "2026-11-29T09:40:19.394+00:00", "type": "imap_unavailable", "error": "TimeoutError", "note": "will resume next run"}
+{"run": "16_imap_timeout_resume-r1", "seq": 6, "ts": "2026-11-29T09:40:19.405+00:00", "type": "queue", "count": 0, "message_ids": []}
+{"run": "16_imap_timeout_resume-r1", "seq": 7, "ts": "2026-11-29T09:40:19.407+00:00", "type": "run_end", "status": "ok", "messages": 0, "applied": 0, "noop": 0, "quarantined": 0, "needs_you": 0, "duplicates": 0, "llm_calls": 0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0, "recorded_cost_usd": 0.0, "detail": ""}

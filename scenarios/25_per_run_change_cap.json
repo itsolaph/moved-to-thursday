@@ -1,0 +1,94 @@
+{
+ "name": "25_per_run_change_cap",
+ "description": "The per-run cap (set to 1 here) stops the second change.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {
+  "max_changes": 1
+ },
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-poker@mtt.test",
+   "summary": "Planning poker",
+   "start": "2026-11-30T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-triage@mtt.test",
+   "summary": "Support triage",
+   "start": "2026-12-02T09:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Poker",
+   "body": "Move planning poker to Monday at 14:00.",
+   "date": "Fri, 27 Nov 2026 08:00:00 +0000",
+   "message_id": "<mtt-028@mail.example.com>"
+  },
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Triage",
+   "body": "Move support triage to Wednesday at 13:00.",
+   "date": "Fri, 27 Nov 2026 08:30:00 +0000",
+   "message_id": "<mtt-029@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-028@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-poker@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "monday",
+      "new_time": "14:00",
+      "tz": null
+     },
+     "evidence_quote": "Move planning poker to Monday at 14:00"
+    }
+   }
+  ],
+  "<mtt-029@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-triage@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "wednesday",
+      "new_time": "13:00",
+      "tz": null
+     },
+     "evidence_quote": "Move support triage to Wednesday at 13:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-028@mail.example.com>": "applied",
+   "<mtt-029@mail.example.com>": "needs_you:policy"
+  },
+  "events": {
+   "evt-poker@mtt.test": "2026-11-30T14:00 CONFIRMED",
+   "evt-triage@mtt.test": "2026-12-02T09:00 CONFIRMED"
+  }
+ },
+ "e2e": false
+}

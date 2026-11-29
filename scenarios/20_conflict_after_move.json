@@ -1,0 +1,76 @@
+{
+ "name": "20_conflict_after_move",
+ "description": "The move creates an overlap: the move is kept and the overlap is flagged for the owner.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-demo@mtt.test",
+   "summary": "Customer demo",
+   "start": "2026-12-04T10:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-hiring@mtt.test",
+   "summary": "Hiring panel",
+   "start": "2026-12-04T15:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "theo@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Customer demo",
+   "body": "The customer demo moves to Friday 4 December at 15:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-023@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-023@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-demo@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": "2026-12-04",
+      "date_ref": null,
+      "new_time": "15:00",
+      "tz": null
+     },
+     "evidence_quote": "demo moves to Friday 4 December at 15:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-023@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-demo@mtt.test": "2026-12-04T15:00 CONFIRMED"
+  },
+  "counts": {
+   "applied": 1,
+   "needs_you": 1
+  },
+  "needs_you_kinds": [
+   "conflict"
+  ]
+ },
+ "e2e": true
+}

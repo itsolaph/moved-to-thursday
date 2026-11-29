@@ -1,0 +1,58 @@
+{
+ "name": "19_outside_allowed_hours",
+ "description": "New time outside allowed hours: policy blocks the change.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-strategy@mtt.test",
+   "summary": "Strategy session",
+   "start": "2026-12-01T16:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Strategy",
+   "body": "Strategy session: make it Thursday at 23:00 please.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-022@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-022@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-strategy@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "23:00",
+      "tz": null
+     },
+     "evidence_quote": "make it Thursday at 23:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-022@mail.example.com>": "needs_you:policy"
+  },
+  "events": {
+   "evt-strategy@mtt.test": "2026-12-01T16:00 CONFIRMED"
+  }
+ },
+ "e2e": false
+}

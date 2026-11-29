@@ -41,7 +41,7 @@ class Settings:
     egress_extra: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         e = os.environ
         state = Path(e.get("MTT_STATE_DIR", "state"))
         return cls(

@@ -1,11 +1,12 @@
 """Event model: parse and rewrite ICS. Prompt context is built from parsed fields, never raw ICS."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from icalendar import Calendar, Event as IEvent
+from icalendar import Calendar
+from icalendar import Event as IEvent
 
 UTC = timezone.utc
 

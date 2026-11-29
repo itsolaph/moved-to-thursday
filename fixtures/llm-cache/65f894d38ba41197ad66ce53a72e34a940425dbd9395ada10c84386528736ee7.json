@@ -1,0 +1,8 @@
+{
+ "key": "65f894d38ba41197ad66ce53a72e34a940425dbd9395ada10c84386528736ee7",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is a CSV file and does not contain any requests to change calendar events.\"}",
+ "prompt_tokens": 1008,
+ "completion_tokens": 27,
+ "cost_usd": 0.0003699
+}

@@ -1,0 +1,8 @@
+{
+ "key": "958ddb6c27a5b54db77389270085581d3114a5a6e3dbc73034ddb81cece39bcf",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-roadmap@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"next Thursday\",\"new_time\":\"15:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"push the roadmap sync to Thursday at 15:00\"}}",
+ "prompt_tokens": 680,
+ "completion_tokens": 78,
+ "cost_usd": 0.000399
+}

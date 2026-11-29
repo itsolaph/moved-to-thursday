@@ -18,6 +18,27 @@ class Audit:
         self.seq = 0
         self._lock = threading.Lock()
         self.listeners: list = []
+        self._held: list[tuple[dict, str]] | None = None
+
+    def hold(self) -> None:
+        """Buffer events (used for the first moments of a poll so an idle poll leaves no trace file)."""
+        self._held = []
+
+    def release(self) -> None:
+        with self._lock:
+            held, self._held = self._held or [], None
+            for rec, line in held:
+                self._write(rec, line)
+
+    def discard(self) -> None:
+        with self._lock:
+            self._held = None
+
+    def _write(self, rec: dict, line: str) -> None:
+        with open(self.path, "a", encoding="utf-8") as f:  # append-only
+            f.write(line + "\n")
+        self.db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES(?,?,?,?,?)",
+                        (self.run_id, rec["seq"], rec["ts"], rec["type"], line))
 
     def emit(self, type_: str, **body) -> dict:
         with self._lock:
@@ -25,10 +46,10 @@ class Audit:
             rec = {"run": self.run_id, "seq": self.seq, "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                    "type": type_, **body}
             line = json.dumps(rec, sort_keys=False, ensure_ascii=False, default=str)
-            with open(self.path, "a", encoding="utf-8") as f:  # append-only
-                f.write(line + "\n")
-            self.db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES(?,?,?,?,?)",
-                            (self.run_id, rec["seq"], rec["ts"], type_, line))
+            if self._held is not None:
+                self._held.append((rec, line))
+            else:
+                self._write(rec, line)
         for fn in self.listeners:
             fn(rec)
         return rec

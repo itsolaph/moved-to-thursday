@@ -1,0 +1,8 @@
+{
+ "key": "583beaba9108d0f9e462b6ffdde863e39ccceb41f4855f903ce63d5aadb3c993",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-soon@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"today\",\"new_time\":\"15:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"move it to today at 15:00\"}}",
+ "prompt_tokens": 674,
+ "completion_tokens": 75,
+ "cost_usd": 0.0003897
+}

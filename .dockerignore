@@ -1,0 +1,11 @@
+.venv
+.git
+state
+traces
+drop
+trap-pack
+tests
+docs
+__pycache__
+.ruff_cache
+.pytest_cache

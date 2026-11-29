@@ -1,0 +1,41 @@
+{
+ "name": "09b_voicemail_unknown_caller",
+ "description": "A transcript with no verifiable caller address cannot authorise anything.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-dentist@mtt.test",
+   "summary": "Dentist check-up",
+   "start": "2026-12-03T09:30",
+   "tz": "Europe/London",
+   "minutes": 45,
+   "organizer": "clinic@brightsmile.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [],
+ "drop": [
+  {
+   "name": "voicemail-unknown.txt",
+   "content": "Hi, it's the clinic, we need to move your appointment to Friday at 10:00."
+  }
+ ],
+ "llm": {},
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "drop:voicemail-unknown.txt": "quarantined"
+  },
+  "events": {
+   "evt-dentist@mtt.test": "2026-12-03T09:30 CONFIRMED"
+  },
+  "counts": {
+   "llm_calls": 0
+  }
+ },
+ "e2e": false
+}

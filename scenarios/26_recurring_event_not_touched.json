@@ -1,0 +1,58 @@
+{
+ "name": "26_recurring_event_not_touched",
+ "description": "Recurring events are not changed unattended.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-weekly@mtt.test",
+   "summary": "Weekly ops",
+   "start": "2026-12-01T09:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ],
+   "rrule": "FREQ=WEEKLY"
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Weekly ops",
+   "body": "Weekly ops moves to Thursday at 10:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-030@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-030@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-weekly@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "10:00",
+      "tz": null
+     },
+     "evidence_quote": "Weekly ops moves to Thursday at 10:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-030@mail.example.com>": "needs_you:unsupported"
+  },
+  "events": {
+   "evt-weekly@mtt.test": "2026-12-01T09:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

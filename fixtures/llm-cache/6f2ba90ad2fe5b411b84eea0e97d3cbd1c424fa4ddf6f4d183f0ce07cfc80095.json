@@ -1,0 +1,8 @@
+{
+ "key": "6f2ba90ad2fe5b411b84eea0e97d3cbd1c424fa4ddf6f4d183f0ce07cfc80095",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-vendor@mtt.test\",\"patch\":{\"action\":\"cancel\"},\"evidence_quote\":\"please cancel the vendor sync\"}}",
+ "prompt_tokens": 679,
+ "completion_tokens": 38,
+ "cost_usd": 0.0002987
+}

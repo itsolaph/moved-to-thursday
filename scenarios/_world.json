@@ -1,0 +1,202 @@
+{
+ "now": "2026-11-27T12:00:00+00:00",
+ "owner": "you@agentware.test",
+ "events": [
+  {
+   "uid": "evt-roadmap@mtt.test",
+   "summary": "Q1 roadmap sync",
+   "start": "2026-12-01T14:00",
+   "tz": "Europe/London",
+   "organizer": "mila@quillfeather.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "dana@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-vendor@mtt.test",
+   "summary": "Vendor sync",
+   "start": "2026-11-30T16:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "theo@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-planning@mtt.test",
+   "summary": "Sprint planning",
+   "start": "2026-12-01T10:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "theo@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-lunch@mtt.test",
+   "summary": "Team lunch",
+   "start": "2026-12-04T12:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "theo@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "dana@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-partner@mtt.test",
+   "summary": "Partner call",
+   "start": "2026-12-02T13:00",
+   "tz": "floating",
+   "organizer": "priya@northwind.example.net",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-workshop@mtt.test",
+   "summary": "Customer workshop",
+   "start": "2026-12-03T13:00",
+   "tz": "Asia/Jakarta",
+   "minutes": 90,
+   "organizer": "jonah@marrowby.example.org",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-oneone@mtt.test",
+   "summary": "1:1 with Dana",
+   "start": "2026-12-02T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-dentist@mtt.test",
+   "summary": "Dentist check-up",
+   "start": "2026-12-03T09:30",
+   "tz": "Europe/London",
+   "minutes": 45,
+   "organizer": "clinic@brightsmile.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-retro@mtt.test",
+   "summary": "Retro",
+   "start": "2026-12-03T15:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "theo@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-soon@mtt.test",
+   "summary": "Release standup",
+   "start": "2026-11-27T13:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-demo@mtt.test",
+   "summary": "Customer demo",
+   "start": "2026-12-04T10:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-hiring@mtt.test",
+   "summary": "Hiring panel",
+   "start": "2026-12-04T15:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "theo@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-poker@mtt.test",
+   "summary": "Planning poker",
+   "start": "2026-11-30T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-prep@mtt.test",
+   "summary": "Roadmap prep",
+   "start": "2026-11-30T09:30",
+   "tz": "Europe/London",
+   "organizer": "mila@quillfeather.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-strategy@mtt.test",
+   "summary": "Strategy session",
+   "start": "2026-12-01T16:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  },
+  {
+   "uid": "evt-budget@mtt.test",
+   "summary": "Budget review",
+   "start": "2026-12-02T15:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "priya@northwind.example.net",
+   "attendees": [
+    "you@agentware.test",
+    "dana@harborlane.example.com"
+   ]
+  },
+  {
+   "uid": "evt-weekly@mtt.test",
+   "summary": "Weekly ops",
+   "start": "2026-12-01T09:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ],
+   "rrule": "FREQ=WEEKLY"
+  },
+  {
+   "uid": "evt-triage@mtt.test",
+   "summary": "Support triage",
+   "start": "2026-12-02T09:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ]
+}

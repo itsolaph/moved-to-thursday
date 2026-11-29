@@ -1,0 +1,8 @@
+{
+ "key": "d76a783ded9c565291abd75eaeebab41592fafa6aa54278fbe50ea23105a0b3f",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is a system notice and search results, not a request to change a calendar event.\"}",
+ "prompt_tokens": 1002,
+ "completion_tokens": 29,
+ "cost_usd": 0.0003731
+}

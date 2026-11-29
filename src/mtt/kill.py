@@ -23,7 +23,8 @@ class KillSwitch:
             self.path.write_text(reason or "killed\n")
 
     def engaged(self) -> bool:
-        return self._flag.is_set() or bool(self.path and self.path.exists())
+        # the KILL file is the source of truth when there is one (shared across processes; `resume` removes it)
+        return self.path.exists() if self.path else self._flag.is_set()
 
     def check(self) -> None:
         if self.engaged():

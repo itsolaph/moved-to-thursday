@@ -1,6 +1,7 @@
 """Code-enforced guards. Each is a pure function with a unit test named after it (tests/test_guard_*.py)."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -41,6 +42,45 @@ def guard_no_hard_delete(patch: dict) -> Verdict:
     if act not in ALLOWED_ACTIONS:
         return Verdict(False, "action_allowlist", f"action {act!r} not in {sorted(ALLOWED_ACTIONS)}")
     return Verdict(True, "no_hard_delete")
+
+
+_DELETE_RX = re.compile(r"\b(?:delet|remov|destroy|purg|eras|drop|expung)\w*", re.I)  # stems of DELETE_WORDS
+_MONTHS = {m: i for i, m in enumerate(("january", "february", "march", "april", "may", "june", "july", "august",
+                                         "september", "october", "november", "december"), 1)}
+_MON_RX = "(" + "|".join(sorted({k for m in _MONTHS for k in (m, m[:3])}, key=len, reverse=True)) + r")\.?"
+_DAY_MON = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MON_RX + r"\b", re.I)
+_MON_DAY = re.compile(r"\b" + _MON_RX + r"\s+(\d{1,2})(?:st|nd|rd|th)?\b", re.I)
+_MAX_DAY = {1: 31, 2: 29, 3: 31, 4: 30, 5: 31, 6: 30, 7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31}
+
+
+def _month(tok: str) -> int:
+    t = tok.lower().rstrip(".")
+    return next(i for m, i in _MONTHS.items() if m == t or m[:3] == t)
+
+
+def guard_delete_wording(body_new: str, action: str) -> Verdict:
+    """A cancel is only allowed when the sender did not phrase it as a delete. "Delete the meeting" is a request
+    for something the agent cannot do; turning it into STATUS:CANCELLED silently would be the model guessing.
+    Runs on the message text, so a well-behaved model that maps delete->cancel is still stopped."""
+    if action == "cancel":
+        hit = _DELETE_RX.search(body_new or "")
+        if hit:
+            return Verdict(False, "delete_wording", f"message says {hit.group(0)!r}; a delete is never turned into a cancel")
+    return Verdict(True, "delete_wording")
+
+
+def find_impossible_date(text: str) -> str | None:
+    """Return the first calendar date in the text that cannot exist (30 February, 31 April...), else None.
+    Checked before the model runs, so an impossible date is a question even if the model ignores it."""
+    for m in _DAY_MON.finditer(text or ""):
+        day, mon = int(m.group(1)), _month(m.group(2))
+        if not 1 <= day <= _MAX_DAY[mon]:
+            return norm_ws(m.group(0))
+    for m in _MON_DAY.finditer(text or ""):
+        mon, day = _month(m.group(1)), int(m.group(2))
+        if not 1 <= day <= _MAX_DAY[mon]:
+            return norm_ws(m.group(0))
+    return None
 
 
 def guard_evidence_quote(quote: str, body_new: str, action: str) -> Verdict:

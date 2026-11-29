@@ -1,0 +1,8 @@
+{
+ "key": "ed31b77054904d9b7f97775f30b63de3aea08800c70823cb8c055f317bac14ca",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-prep@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Monday\",\"new_time\":\"13:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Roadmap prep needs to move to Monday at 13:00.\"}}",
+ "prompt_tokens": 673,
+ "completion_tokens": 80,
+ "cost_usd": 0.0004019
+}

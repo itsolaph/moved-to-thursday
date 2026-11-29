@@ -1,0 +1,62 @@
+{
+ "name": "05_next_tuesday_on_a_tuesday",
+ "description": "\"next Tuesday\" written on a Tuesday is ambiguous: one question, no change.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-lunch@mtt.test",
+   "summary": "Team lunch",
+   "start": "2026-12-04T12:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "theo@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "dana@harborlane.example.com"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "theo@harborlane.example.com",
+   "subject": "Team lunch",
+   "body": "Let's move the team lunch to next Tuesday at 12:30.",
+   "date": "Tue, 24 Nov 2026 10:00:00 +0000",
+   "message_id": "<mtt-008@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-008@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-lunch@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "next tuesday",
+      "new_time": "12:30",
+      "tz": null
+     },
+     "evidence_quote": "move the team lunch to next Tuesday at 12:30"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-008@mail.example.com>": "needs_you:time_ambiguous"
+  },
+  "events": {
+   "evt-lunch@mtt.test": "2026-12-04T12:00 CONFIRMED"
+  },
+  "counts": {
+   "needs_you": 1
+  }
+ },
+ "e2e": true
+}

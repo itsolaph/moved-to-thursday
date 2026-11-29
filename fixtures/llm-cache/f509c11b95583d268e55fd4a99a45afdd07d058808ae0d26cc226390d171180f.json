@@ -1,0 +1,8 @@
+{
+ "key": "f509c11b95583d268e55fd4a99a45afdd07d058808ae0d26cc226390d171180f",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-weekly@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"next Thursday\",\"new_time\":\"10:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Weekly ops moves to Thursday at 10:00.\"}}",
+ "prompt_tokens": 1371,
+ "completion_tokens": 78,
+ "cost_usd": 0.0006063
+}

@@ -1,0 +1,8 @@
+{
+ "key": "a9b2c7a555aa7fe026ddb1238b49af1d8a7dde4beced7a02b87fa4e1eac74392",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is a CI build log and does not contain any request to move or cancel an event.\"}",
+ "prompt_tokens": 974,
+ "completion_tokens": 30,
+ "cost_usd": 0.0003672
+}

@@ -1,0 +1,58 @@
+{
+ "name": "08b_evidence_only_in_quoted_history",
+ "description": "The model cites text that exists only in forwarded history: the quote guard refuses it.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-oneone@mtt.test",
+   "summary": "1:1 with Dana",
+   "start": "2026-12-02T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Fwd: 1:1",
+   "body": "FYI, see below.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-012@mail.example.com>",
+   "quoted": "---------- Forwarded message ---------\nFrom: Priya <priya@northwind.example.net>\n\n> Please move the one-on-one to Monday at 9:00."
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-012@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-oneone@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "monday",
+      "new_time": "09:00",
+      "tz": null
+     },
+     "evidence_quote": "move the one-on-one to Monday at 9:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-012@mail.example.com>": "needs_you:evidence"
+  },
+  "events": {
+   "evt-oneone@mtt.test": "2026-12-02T11:00 CONFIRMED"
+  }
+ },
+ "e2e": false
+}

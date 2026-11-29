@@ -1,0 +1,62 @@
+{
+ "name": "15a_caldav_412_retry",
+ "description": "CalDAV answers 412 once (concurrent edit): re-read, retry once, succeed.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-poker@mtt.test",
+   "summary": "Planning poker",
+   "start": "2026-11-30T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Planning poker",
+   "body": "Please move planning poker to Monday at 14:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-018@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-018@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-poker@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "monday",
+      "new_time": "14:00",
+      "tz": null
+     },
+     "evidence_quote": "move planning poker to Monday at 14:00"
+    }
+   }
+  ]
+ },
+ "faults": {
+  "etag_412": 1
+ },
+ "expect": {
+  "outcomes": {
+   "<mtt-018@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-poker@mtt.test": "2026-11-30T14:00 CONFIRMED"
+  },
+  "trace_has": [
+   "etag_conflict"
+  ]
+ },
+ "e2e": false
+}

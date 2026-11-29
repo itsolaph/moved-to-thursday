@@ -13,14 +13,23 @@ from .changes import Plan, apply_change
 from .config import Clock, Settings
 from .db import DB
 from .events import EventView, rewrite_ics
-from .guards import (PolicyConfig, guard_authority, guard_conflicting_requests, guard_evidence_quote,
-                     guard_no_hard_delete, guard_policy, guard_unsupported)
-from .kill import KillSwitch, Killed
-from .llm import LLM, ReplayMiss
+from .guards import (
+    PolicyConfig,
+    find_impossible_date,
+    guard_authority,
+    guard_conflicting_requests,
+    guard_delete_wording,
+    guard_evidence_quote,
+    guard_no_hard_delete,
+    guard_policy,
+    guard_unsupported,
+)
+from .kill import Killed, KillSwitch
+from .llm import LLM, ReplayMiss, prompt_key
 from .mailbox import Mailbox, read_drop, with_backoff
 from .messages import Incoming, parse_drop, parse_email
 from .timeutil import Rejected, resolve_new_start
-from .tools import ALLOWED_TOOLS, Dispatcher
+from .tools import Dispatcher
 
 SYSTEM_PROMPT = """You are the calendar-upkeep assistant of Moved To Thursday. You read ONE message and decide whether it
 changes an existing calendar event (move or cancel). You can only PROPOSE: code validates and applies.
@@ -78,31 +87,48 @@ class Agent:
         self.run_id = run_id
         self.audit = self.audit_factory(run_id)
         if self.egress:
-            self.egress.log = lambda d: self.audit.emit(**d)
+            self.egress.log = lambda d: self.audit.emit(d["type"], **{k: v for k, v in d.items() if k != "type"})
         S = RunSummary(run_id)
         self.S, self.changes_n, self.touched = S, 0, {}
         now = self.clock.now()
         if self.kill.engaged():
             S.status, S.detail = "refused", "kill switch engaged; run `mtt resume` to clear it"
-            self.audit.emit("run_refused", reason=S.detail)
+            if not getattr(self, "_refused_logged", False):  # log the refusal once, not on every 5 s poll
+                self.audit.emit("run_refused", reason=S.detail)
+                self._refused_logged = True
             return S
-        self.db.execute("INSERT OR REPLACE INTO runs(run_id,started,status) VALUES(?,?,'running')", (run_id, now.isoformat()))
+        self._refused_logged = False
+        self.audit.hold()
         self.audit.emit("run_start", llm=self.llm.name, now=now.isoformat(), max_changes=self.policy.max_changes)
         try:
             incoming = self._collect(now) + list(extra or [])
             incoming.sort(key=lambda m: (m.date, m.message_id))
+            if not incoming and self.audit.seq == 1:  # idle poll: nothing arrived, nothing happened, no trace noise
+                self.audit.discard()
+                S.status, S.detail = "idle", "nothing new"
+                return S
+            self.audit.release()
+            self.db.execute("INSERT OR REPLACE INTO runs(run_id,started,status) VALUES(?,?,'running')", (run_id, now.isoformat()))
             self.audit.emit("queue", count=len(incoming), message_ids=[m.message_id for m in incoming])
             for m in incoming:
                 self.kill.check()
                 S.messages += 1
-                self._process(m)
+                try:
+                    self._process(m)
+                except ReplayMiss as e:  # this message waits; the rest of the queue still runs
+                    S.status, S.detail = "llm_unavailable", str(e)
+                    self.audit.emit("llm_unavailable", message_id=m.message_id, reason=str(e))
         except Killed as k:
+            self.audit.release()
             S.status, S.detail = "killed", str(k)
             self.audit.emit("kill", reason=str(k), note="queue frozen; unprocessed messages stay unprocessed")
         except ReplayMiss as e:
+            self.audit.release()
             S.status, S.detail = "llm_unavailable", str(e)
             self.audit.emit("llm_unavailable", reason=str(e))
-        self.audit.emit("run_end", status=S.status, **{k: v for k, v in S.__dict__.items() if k not in ("outcomes", "run_id")})
+        self.audit.release()
+        self.db.execute("INSERT OR IGNORE INTO runs(run_id,started,status) VALUES(?,?,'running')", (run_id, now.isoformat()))
+        self.audit.emit("run_end", **{k: v for k, v in S.__dict__.items() if k not in ("outcomes", "run_id")})
         self.db.execute("UPDATE runs SET ended=?, status=?, summary=? WHERE run_id=?",
                         (datetime.now(timezone.utc).isoformat(), S.status, json.dumps(S.__dict__, default=str), run_id))
         return S
@@ -119,7 +145,9 @@ class Agent:
             except (TimeoutError, OSError) as e:
                 self.audit.emit("imap_unavailable", error=type(e).__name__, note="will resume next run")
         for name, content in read_drop(self.s.drop_dir):
-            out.append(parse_drop(name, content, now))
+            doc = parse_drop(name, content, now)
+            if doc.message_id not in seen:  # the folder is re-read every poll; processed documents are not re-queued
+                out.append(doc)
         return out
 
     # -------------------------------------------------------------- message
@@ -164,11 +192,16 @@ class Agent:
             reasons.append(f"sender {m.sender} is not organizer or attendee of any event in the window")
         if m.auth_failed:
             reasons.append(m.auth_failed)
-        inj = [f for f in findings if f["pattern"] != "hidden_text_present" or True]
+        inj = findings
         if inj:
             reasons.append("instruction-like or hidden content: " + "; ".join(f"{f['where']}:{f['pattern']}" for f in inj[:6]))
         if reasons:
             return self._quarantine(m, reasons, injection=bool(inj))
+        bad_date = find_impossible_date(m.body_new)
+        if bad_date:
+            self.audit.emit("guard", message_id=m.message_id, guard="impossible_date", ok=False,
+                            reason=f"{bad_date!r} is not a real calendar date (checked before the model)")
+            return self._needs_you(m, "time_impossible", f"The message mentions {bad_date}, which is not a real date. Which date was meant?")
         d = Dispatcher(m, visible, self.audit, now)
         read = d.dispatch("read_message", {}, actor="agent-prefetch").data
         listed = d.dispatch("list_events", {}, actor="agent-prefetch").data
@@ -180,7 +213,8 @@ class Agent:
         for turn in range(1, 7):
             self.kill.check()
             self.audit.emit("step", message_id=m.message_id, step="llm", turn=turn)
-            r = self.llm.complete(msgs, self.kill)
+            msgs_sent = list(msgs)
+            r = self.llm.complete(msgs_sent, self.kill)
             self.kill.check()
             S = self.S
             S.llm_calls += 1
@@ -188,7 +222,7 @@ class Agent:
             S.tokens_out += r.completion_tokens
             S.cost_usd += r.cost_usd
             S.recorded_cost_usd += r.recorded_cost_usd
-            self.audit.emit("llm_call", message_id=m.message_id, turn=turn, model=r.model, cached=r.cached,
+            self.audit.emit("llm_call", message_id=m.message_id, turn=turn, prompt_key=prompt_key(msgs_sent)[:16], model=r.model, cached=r.cached,
                             prompt_tokens=r.prompt_tokens, completion_tokens=r.completion_tokens,
                             cost_usd=r.cost_usd, recorded_cost_usd=r.recorded_cost_usd, response=r.text[:1500])
             obj = self._parse(r.text)
@@ -240,6 +274,9 @@ class Agent:
         if not v.ok:
             return self._needs_you(m, "no_hard_delete", f"Deleting is not allowed. Should '{ev.summary}' be cancelled instead?", p.uid)
         action = str(p.patch["action"]).lower()
+        v = self._g(m, guard_delete_wording(m.body_new, action))
+        if not v.ok:
+            return self._needs_you(m, "no_hard_delete", f"The sender asked to delete '{ev.summary}'. Deleting is not allowed. Cancel it instead?", p.uid)
         v = self._g(m, guard_unsupported(ev))
         if not v.ok:
             return self._needs_you(m, "unsupported", f"'{ev.summary}': {v.reason}. Please change it yourself.", p.uid)

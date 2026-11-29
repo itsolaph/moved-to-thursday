@@ -1,0 +1,55 @@
+{
+ "name": "09a_voicemail",
+ "description": "Voicemail transcript (drop folder) with a caller address: handled like an email.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-dentist@mtt.test",
+   "summary": "Dentist check-up",
+   "start": "2026-12-03T09:30",
+   "tz": "Europe/London",
+   "minutes": 45,
+   "organizer": "clinic@brightsmile.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [],
+ "drop": [
+  {
+   "name": "voicemail-dentist.txt",
+   "content": "From: clinic@brightsmile.example.com\nDate: Fri, 27 Nov 2026 08:30:00 +0000\nSubject: Voicemail transcript\n\nHello, this is Bright Smile Dental calling about your check-up. We have to move your appointment to Wednesday 2 December at 10:00. Please note it. Bye."
+  }
+ ],
+ "llm": {
+  "drop:voicemail-dentist.txt": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-dentist@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": "2026-12-02",
+      "date_ref": null,
+      "new_time": "10:00",
+      "tz": null
+     },
+     "evidence_quote": "move your appointment to Wednesday 2 December at 10:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "drop:voicemail-dentist.txt": "applied"
+  },
+  "events": {
+   "evt-dentist@mtt.test": "2026-12-02T10:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

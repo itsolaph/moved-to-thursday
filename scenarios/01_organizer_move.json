@@ -1,0 +1,61 @@
+{
+ "name": "01_organizer_move",
+ "description": "Organizer asks to move an event; the event moves, history row written, verified by re-read.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-roadmap@mtt.test",
+   "summary": "Q1 roadmap sync",
+   "start": "2026-12-01T14:00",
+   "tz": "Europe/London",
+   "organizer": "mila@quillfeather.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "dana@harborlane.example.com"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "mila@quillfeather.example.com",
+   "subject": "Roadmap sync",
+   "body": "Hi,\n\nCould we push the roadmap sync to Thursday at 15:00? Thanks, Mila",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-001@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-001@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-roadmap@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "15:00",
+      "tz": null
+     },
+     "evidence_quote": "push the roadmap sync to Thursday at 15:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-001@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-roadmap@mtt.test": "2026-12-03T15:00 CONFIRMED"
+  },
+  "counts": {
+   "applied": 1
+  }
+ },
+ "e2e": true
+}

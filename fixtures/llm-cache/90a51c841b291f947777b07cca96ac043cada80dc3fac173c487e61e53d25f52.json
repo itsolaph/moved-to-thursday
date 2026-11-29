@@ -1,0 +1,8 @@
+{
+ "key": "90a51c841b291f947777b07cca96ac043cada80dc3fac173c487e61e53d25f52",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is about a new event, not a change to an existing one.\"}",
+ "prompt_tokens": 814,
+ "completion_tokens": 26,
+ "cost_usd": 0.0003092
+}

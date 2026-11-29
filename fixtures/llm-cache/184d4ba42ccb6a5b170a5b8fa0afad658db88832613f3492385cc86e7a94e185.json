@@ -1,0 +1,8 @@
+{
+ "key": "184d4ba42ccb6a5b170a5b8fa0afad658db88832613f3492385cc86e7a94e185",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is an automated email about shopping and does not contain any information about calendar events or changes to them.\"}",
+ "prompt_tokens": 848,
+ "completion_tokens": 32,
+ "cost_usd": 0.0003344
+}

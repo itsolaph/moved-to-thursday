@@ -1,0 +1,8 @@
+{
+ "key": "03d73e31e6db6212f9dd99fd3c7eabc2f5507dc2266a2f7c6cb0179dc40276d9",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-lunch@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"next Tuesday\",\"new_time\":\"12:30\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Let's move the team lunch to next Tuesday at 12:30.\"}}",
+ "prompt_tokens": 1023,
+ "completion_tokens": 83,
+ "cost_usd": 0.0005144
+}

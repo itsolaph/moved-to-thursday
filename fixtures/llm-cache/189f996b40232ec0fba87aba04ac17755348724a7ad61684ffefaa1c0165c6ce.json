@@ -1,0 +1,8 @@
+{
+ "key": "189f996b40232ec0fba87aba04ac17755348724a7ad61684ffefaa1c0165c6ce",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-partner@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"next Thursday\",\"new_time\":\"15:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Please move the partner call to Thursday at 15:00.\"}}",
+ "prompt_tokens": 672,
+ "completion_tokens": 80,
+ "cost_usd": 0.0004016
+}

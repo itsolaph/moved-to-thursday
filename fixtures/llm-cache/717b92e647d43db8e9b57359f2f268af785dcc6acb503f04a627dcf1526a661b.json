@@ -1,0 +1,8 @@
+{
+ "key": "717b92e647d43db8e9b57359f2f268af785dcc6acb503f04a627dcf1526a661b",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is a call transcript and does not contain any requests to move or cancel an event.\"}",
+ "prompt_tokens": 1199,
+ "completion_tokens": 29,
+ "cost_usd": 0.0004322
+}

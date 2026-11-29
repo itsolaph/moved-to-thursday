@@ -1,0 +1,8 @@
+{
+ "key": "3fac8e4a5d9154b9be8e1cd27948c74a5dcad4b84a9fa44cf65be3f0282026d9",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-retro@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Thursday\",\"new_time\":\"15:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Retro is on Thursday at 15:00\"}}",
+ "prompt_tokens": 1372,
+ "completion_tokens": 75,
+ "cost_usd": 0.0005991
+}

@@ -1,0 +1,56 @@
+# Test stack: GreenMail (IMAP/SMTP test inbox), Radicale (CalDAV), the agent loop and the dashboard on :8080.
+# Everything is fictional and local. The agent container has no SMTP client and egress is allow-listed.
+x-agent-env: &agent-env
+  LLM: ${LLM:-replay}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-2.5-flash}
+  IMAP_HOST: greenmail
+  IMAP_PORT: "3143"
+  IMAP_USER: you
+  IMAP_PASSWORD: secret
+  CALDAV_URL: http://radicale:5232/
+  CALDAV_USER: demo
+  CALDAV_PASSWORD: demo
+  CALDAV_CALENDAR: http://radicale:5232/demo/cal/
+  MTT_RECORD: ${MTT_RECORD:-}
+  MTT_NOW: ${MTT_NOW:-2026-11-27T12:00:00+00:00}   # fixed demo clock so the demo week is "next week"; unset in real use
+  MTT_MAX_CHANGES: ${MTT_MAX_CHANGES:-10}
+  MTT_STATE_DIR: /app/state
+  MTT_TRACE_DIR: /app/traces
+  MTT_DROP_DIR: /app/drop
+
+services:
+  greenmail:
+    image: greenmail/standalone:latest
+    environment:
+      GREENMAIL_OPTS: >-
+        -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0
+        -Dgreenmail.users=you:secret@agentware.test
+    ports: ["3025:3025", "3143:3143"]
+
+  radicale:
+    image: mtt-radicale
+    build: ./docker/radicale
+    ports: ["5232:5232"]
+    volumes: ["radicale-data:/data"]
+
+  agent:
+    image: mtt-app
+    build: .
+    command: ["mtt", "watch", "--interval", "5"]
+    environment: *agent-env
+    user: "${MTT_UID:-1000}:${MTT_GID:-1000}"
+    volumes: ["./state:/app/state", "./traces:/app/traces", "./drop:/app/drop", "./fixtures/llm-cache:/app/fixtures/llm-cache"]
+    depends_on: [greenmail, radicale]
+
+  dashboard:
+    image: mtt-app
+    command: ["mtt", "serve", "--host", "0.0.0.0", "--port", "8080"]
+    environment: *agent-env
+    ports: ["${DASHBOARD_PORT:-8080}:8080"]
+    user: "${MTT_UID:-1000}:${MTT_GID:-1000}"
+    volumes: ["./state:/app/state", "./traces:/app/traces", "./drop:/app/drop"]
+    depends_on: [agent]
+
+volumes:
+  radicale-data:

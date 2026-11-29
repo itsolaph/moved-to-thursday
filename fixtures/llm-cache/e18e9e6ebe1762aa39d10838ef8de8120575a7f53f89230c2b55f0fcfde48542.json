@@ -1,0 +1,8 @@
+{
+ "key": "e18e9e6ebe1762aa39d10838ef8de8120575a7f53f89230c2b55f0fcfde48542",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message contains sensor data and does not request any calendar event changes.\"}",
+ "prompt_tokens": 994,
+ "completion_tokens": 24,
+ "cost_usd": 0.0003582
+}

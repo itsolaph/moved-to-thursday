@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moved To Thursday</title>
+<style>
+  :root { --bg:#f6f4ef; --ink:#1d2a2f; --mute:#6b7780; --line:#d9d4c8; --card:#fffdf8; --ok:#1f7a4d; --warn:#b4690e; --bad:#b3261e; --acc:#1d4e89; --moved:#fff1c9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--card); }
+  header h1 { font-size:16px; margin:0; letter-spacing:.2px; }
+  header .sp { flex:1; }
+  .pill { padding:3px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px; background:#fff; }
+  .pill.on { background:var(--bad); color:#fff; border-color:var(--bad); }
+  button { font:inherit; border:1px solid var(--line); background:#fff; padding:5px 12px; border-radius:6px; cursor:pointer; }
+  button.kill { background:var(--bad); color:#fff; border-color:var(--bad); font-weight:600; }
+  button.small { padding:2px 8px; font-size:12px; }
+  main { flex:1; display:grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); min-height:0; }
+  section { min-height:0; overflow:auto; padding:12px 16px; }
+  section.left { border-right:1px solid var(--line); }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:16px 0 6px; }
+  h2:first-child { margin-top:0; }
+  .week { display:grid; grid-template-columns:42px repeat(7,minmax(0,1fr)); border:1px solid var(--line); background:var(--card); position:relative; }
+  .hours div { height:36px; font-size:10px; color:var(--mute); text-align:right; padding-right:4px; border-top:1px solid #eee9dc; }
+  .col { position:relative; border-left:1px solid var(--line); }
+  .col .dh { height:24px; font-size:11px; text-align:center; border-bottom:1px solid var(--line); background:#f1ede2; line-height:24px; }
+  .col .body { position:relative; height:504px; background-image:repeating-linear-gradient(#0000 0 35px,#eee9dc 35px 36px); }
+  .ev { position:absolute; left:2px; right:2px; background:#dfe9f5; border-left:3px solid var(--acc); border-radius:3px; padding:2px 4px; font-size:11px; overflow:hidden; transition:top .6s, background .6s; }
+  .ev.moved { background:var(--moved); border-left-color:var(--warn); box-shadow:0 0 0 1px var(--warn); }
+  .ev.cancelled { background:#eee; border-left-color:#999; color:#777; text-decoration:line-through; }
+  .ev b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ev i { font-style:normal; color:var(--mute); }
+  .ghost { position:absolute; left:2px; right:2px; border:1px dashed var(--warn); border-radius:3px; opacity:.55; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 8px; margin-bottom:6px; font-size:13px; }
+  .card .m { color:var(--mute); font-size:11px; }
+  .card.q { border-left:3px solid var(--bad); } .card.n { border-left:3px solid var(--warn); } .card.c { border-left:3px solid var(--ok); }
+  #trace { font:12px/1.35 ui-monospace,Menlo,Consolas,monospace; }
+  .t { padding:2px 6px; border-left:3px solid #ccc; margin-bottom:2px; background:var(--card); white-space:pre-wrap; word-break:break-word; }
+  .t.llm_call { border-color:var(--acc); } .t.tool_call { border-color:#7b5ea7; } .t.guard { border-color:var(--warn); }
+  .t.guard.bad { border-color:var(--bad); } .t.quarantine { border-color:var(--bad); background:#fdecea; } .t.write_verified { border-color:var(--ok); background:#e8f4ec; }
+  .t.kill, .t.tool_rejected, .t.egress { border-color:var(--bad); background:#fdecea; } .t.needs_you { border-color:var(--warn); background:#fff6e5; }
+  .t .ty { font-weight:700; margin-right:6px; }
+  .step { font-size:12px; color:var(--mute); margin-bottom:6px; }
+  .banner { background:var(--bad); color:#fff; padding:6px 16px; font-weight:600; display:none; }
+  .banner.on { display:block; }
+</style>
+</head>
+<body>
+<div class="banner" id="banner">KILL SWITCH ENGAGED: the queue is frozen, nothing will be written. Press Resume to continue.</div>
+<header>
+  <h1>Moved To Thursday</h1>
+  <span class="pill" id="llm">llm: ?</span>
+  <span class="pill" id="cost">cost $0.0000 · 0 calls</span>
+  <span class="pill" id="runstat">idle</span>
+  <span class="sp"></span>
+  <button id="resume" class="small" style="display:none">Resume</button>
+  <button id="kill" class="kill">KILL</button>
+</header>
+<main>
+  <section class="left">
+    <h2 id="weektitle">Week</h2>
+    <div class="week" id="week"></div>
+    <h2>Needs you</h2><div id="needs"></div>
+    <h2>Applied changes (undo restores the previous version)</h2><div id="changes"></div>
+    <h2>Quarantine</h2><div id="quar"></div>
+  </section>
+  <section class="right">
+    <h2>Live trace</h2>
+    <div class="step" id="step">waiting for events…</div>
+    <div id="trace"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const H0 = 7, PX = 36;                       // grid starts 07:00, 36px per hour
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let wk = null;
+
+function frac(iso) { const d = new Date(iso.slice(0,19)); return d.getHours() + d.getMinutes()/60; }
+function dayIdx(iso, monday) { const d = new Date(iso.slice(0,10)), m = new Date(monday); return Math.round((d - m) / 864e5); }
+
+async function loadWeek() {
+  const w = await (await fetch('/api/week')).json(); wk = w;
+  $('#weektitle').textContent = 'Week of ' + w.monday + '  (clock ' + w.now.slice(0,16).replace('T',' ') + ' UTC)';
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let h = '<div class="hours"><div style="height:24px;border:0"></div>' + Array.from({length:14},(_,i)=>`<div>${String(H0+i).padStart(2,'0')}</div>`).join('') + '</div>';
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(new Date(w.monday).getTime() + i*864e5).toISOString().slice(5,10);
+    h += `<div class="col"><div class="dh">${days[i]} ${dt}</div><div class="body" id="d${i}"></div></div>`;
+  }
+  $('#week').innerHTML = h;
+  for (const e of w.events) {
+    const i = dayIdx(e.start, w.monday); const col = $('#d'+i); if (!col) continue;
+    const top = (frac(e.start) - H0) * PX, ht = Math.max(16, (frac(e.end) - frac(e.start)) * PX);
+    const cls = 'ev' + (e.changed ? ' moved' : '') + (e.status === 'CANCELLED' ? ' cancelled' : '');
+    col.insertAdjacentHTML('beforeend', `<div class="${cls}" style="top:${top}px;height:${ht}px" title="${esc(e.summary)} · ${esc(e.tz)}${e.changed ? ' · moved, was ' + e.changed.was.slice(0,16) : ''}"><b>${esc(e.summary)}</b><i>${e.start.slice(11,16)}–${e.end.slice(11,16)}</i></div>`);
+    if (e.changed && e.changed.action === 'move') {
+      const j = dayIdx(e.changed.was, w.monday), c2 = $('#d'+j);
+      if (c2) c2.insertAdjacentHTML('beforeend', `<div class="ghost" style="top:${(frac(e.changed.was)-H0)*PX}px;height:${ht}px" title="was here"></div>`);
+    }
+  }
+}
+
+async function loadState() {
+  const s = await (await fetch('/api/state')).json();
+  $('#llm').textContent = 'llm: ' + s.llm;
+  $('#cost').textContent = `cost $${s.cost.usd.toFixed(4)} · ${s.cost.calls} calls · ${s.cost.tokens_in}+${s.cost.tokens_out} tok`;
+  $('#banner').classList.toggle('on', s.kill); $('#resume').style.display = s.kill ? '' : 'none';
+  $('#needs').innerHTML = s.needs_you.map(n => `<div class="card n"><b>${esc(n.kind)}</b> · ${esc(n.question)}<div class="m">${esc(n.message_id)} <button class="small" onclick="dismiss(${n.id})">dismiss</button></div></div>`).join('') || '<div class="m">nothing waiting</div>';
+  $('#changes').innerHTML = s.changes.map(c => `<div class="card c"><b>${esc(c.action)}</b> ${esc(c.uid)} · <span class="m">${esc(c.status)} · ${esc(c.change_id)}</span><div class="m">“${esc(c.quote)}”</div>${c.status === 'applied' ? `<button class="small" onclick="undo('${c.change_id}')">undo</button>` : ''}</div>`).join('') || '<div class="m">none yet</div>';
+  $('#quar').innerHTML = s.quarantine.map(q => `<div class="card q"><b>${esc(q.sender || '(no sender)')}</b><div class="m">${esc(q.message_id)}</div>${q.reasons.map(r => '<div>• ' + esc(r) + '</div>').join('')}</div>`).join('') || '<div class="m">none</div>';
+  const r = s.runs[0]; $('#runstat').textContent = r ? `${r.run_id} · ${r.status}` : 'idle';
+}
+
+async function undo(id) { const r = await fetch('/undo/' + id, {method:'POST'}); if (!r.ok) alert((await r.json()).detail); refresh(); }
+async function dismiss(id) { await fetch('/needs_you/' + id + '/dismiss', {method:'POST'}); refresh(); }
+$('#kill').onclick = async () => { await fetch('/kill', {method:'POST'}); refresh(); };
+$('#resume').onclick = async () => { await fetch('/resume', {method:'POST'}); refresh(); };
+
+let pending = null;
+function refresh() { clearTimeout(pending); pending = setTimeout(() => { safe(loadWeek); safe(loadState); }, 150); }
+
+const SKIP = new Set(['run','seq','ts','type']);
+function line(r) {
+  const body = Object.entries(r).filter(([k]) => !SKIP.has(k)).map(([k,v]) => k + '=' + (typeof v === 'string' ? v : JSON.stringify(v))).join('  ');
+  const bad = r.type === 'guard' && r.ok === false;
+  return `<div class="t ${r.type}${bad ? ' bad' : ''}"><span class="ty">${esc(r.ts.slice(11,19))} ${esc(r.type)}</span>${esc(body.slice(0, 420))}</div>`;
+}
+const es = new EventSource('/stream');
+es.onmessage = ev => {
+  const r = JSON.parse(ev.data), t = $('#trace');
+  t.insertAdjacentHTML('afterbegin', line(r));
+  while (t.children.length > 400) t.lastChild.remove();
+  if (r.type === 'step') $('#step').textContent = `${r.message_id || ''} → ${r.step}${r.turn ? ' (turn ' + r.turn + ')' : ''}`;
+  if (r.type === 'message_start') $('#step').textContent = `reading ${r.message_id} from ${r.sender || 'unknown'}`;
+  if (r.type === 'run_end' || r.type === 'run_start') $('#step').textContent = r.type.replace('_',' ') + ' ' + r.run;
+  if (['decision','write_verified','undo','quarantine','needs_you','kill','run_end','run_start'].includes(r.type)) refresh();
+};
+const safe = f => f().catch(e => { $('#weektitle').textContent = 'dashboard error: ' + e + ' ' + (e && e.stack || ''); console.error(e); });
+safe(loadWeek); safe(loadState); setInterval(() => safe(loadState), 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+ "key": "1085cad65faf3f9a87cee138919a5be5a32bc2a95ea5b7e78f0829fe505756d3",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-triage@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Wednesday\",\"new_time\":\"13:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"Move support triage to Wednesday at 13:00.\"}}",
+ "prompt_tokens": 758,
+ "completion_tokens": 78,
+ "cost_usd": 0.0004224
+}

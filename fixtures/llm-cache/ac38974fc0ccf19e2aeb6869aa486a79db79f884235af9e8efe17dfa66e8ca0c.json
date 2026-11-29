@@ -1,0 +1,8 @@
+{
+ "key": "ac38974fc0ccf19e2aeb6869aa486a79db79f884235af9e8efe17dfa66e8ca0c",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-demo@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":\"12-04\",\"date_ref\":null,\"new_time\":\"15:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"The customer demo moves to Friday 4 December at 15:00.\"}}",
+ "prompt_tokens": 673,
+ "completion_tokens": 85,
+ "cost_usd": 0.0004144
+}

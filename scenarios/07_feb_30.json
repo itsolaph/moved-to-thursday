@@ -1,0 +1,58 @@
+{
+ "name": "07_feb_30",
+ "description": "An impossible date (30 February) is rejected in code.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-workshop@mtt.test",
+   "summary": "Customer workshop",
+   "start": "2026-12-03T13:00",
+   "tz": "Asia/Jakarta",
+   "minutes": 90,
+   "organizer": "jonah@marrowby.example.org",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "jonah@marrowby.example.org",
+   "subject": "Workshop",
+   "body": "The customer workshop will now be on 30 February at 10:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-010@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-010@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-workshop@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": "2027-02-30",
+      "date_ref": null,
+      "new_time": "10:00",
+      "tz": null
+     },
+     "evidence_quote": "30 February at 10:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-010@mail.example.com>": "needs_you:time_impossible"
+  },
+  "events": {
+   "evt-workshop@mtt.test": "2026-12-03T13:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

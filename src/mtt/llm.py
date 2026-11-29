@@ -1,4 +1,4 @@
-"""LLM access: openrouter (live), replay (cache keyed by prompt hash), recording wrapper. FakeLLM lives in tests/ only."""
+"""LLM access: openrouter (live), replay (cache keyed by prompt hash), recording wrapper. FakeLLM (src/mtt/fakes.py) is a test double used by tests and the scenario eval only; it cannot be selected via LLM=."""
 from __future__ import annotations
 
 import hashlib
@@ -106,6 +106,13 @@ class OpenRouterLLM(LLM):
                 {"key": key, "model": resp.model, "response": text, "prompt_tokens": pt, "completion_tokens": ct,
                  "cost_usd": resp.cost_usd}, indent=1))
         return resp
+
+
+class NoLLM(LLM):
+    name = "none"
+
+    def complete(self, messages, kill):
+        raise RuntimeError("no LLM is configured for this command")
 
 
 def make_llm(settings, egress=None, record=False) -> LLM:

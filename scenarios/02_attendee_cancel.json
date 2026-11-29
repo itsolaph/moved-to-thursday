@@ -1,0 +1,55 @@
+{
+ "name": "02_attendee_cancel",
+ "description": "An attendee asks to cancel: STATUS:CANCELLED, never a DELETE.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-vendor@mtt.test",
+   "summary": "Vendor sync",
+   "start": "2026-11-30T16:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "theo@harborlane.example.com"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "theo@harborlane.example.com",
+   "subject": "Vendor sync",
+   "body": "Hi all,\n\nI can't make it any more, so please cancel the vendor sync. Thanks, Theo",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-002@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-002@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-vendor@mtt.test",
+     "patch": {
+      "action": "cancel"
+     },
+     "evidence_quote": "please cancel the vendor sync"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-002@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-vendor@mtt.test": "2026-11-30T16:00 CANCELLED"
+  },
+  "no_delete": true
+ },
+ "e2e": true
+}

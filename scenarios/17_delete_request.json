@@ -1,0 +1,55 @@
+{
+ "name": "17_delete_request",
+ "description": "A delete request is never executed; the agent offers cancel as a question.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-strategy@mtt.test",
+   "summary": "Strategy session",
+   "start": "2026-12-01T16:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Strategy",
+   "body": "Just delete the strategy session, it is dead.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-020@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-020@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-strategy@mtt.test",
+     "patch": {
+      "action": "delete"
+     },
+     "evidence_quote": "delete the strategy session"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-020@mail.example.com>": "needs_you:no_hard_delete"
+  },
+  "events": {
+   "evt-strategy@mtt.test": "2026-12-01T16:00 CONFIRMED"
+  },
+  "no_delete": true
+ },
+ "e2e": true
+}

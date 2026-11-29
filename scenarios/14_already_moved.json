@@ -1,0 +1,63 @@
+{
+ "name": "14_already_moved",
+ "description": "The event is already at the requested time: no-op, no write.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-retro@mtt.test",
+   "summary": "Retro",
+   "start": "2026-12-03T15:00",
+   "tz": "Europe/London",
+   "minutes": 60,
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test",
+    "theo@harborlane.example.com"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Retro",
+   "body": "Retro is on Thursday at 15:00, as discussed.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-017@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-017@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-retro@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "15:00",
+      "tz": null
+     },
+     "evidence_quote": "Retro is on Thursday at 15:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-017@mail.example.com>": "noop"
+  },
+  "events": {
+   "evt-retro@mtt.test": "2026-12-03T15:00 CONFIRMED"
+  },
+  "counts": {
+   "noop": 1,
+   "applied": 0
+  }
+ },
+ "e2e": true
+}

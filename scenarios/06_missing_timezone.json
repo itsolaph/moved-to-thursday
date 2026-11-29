@@ -1,0 +1,57 @@
+{
+ "name": "06_missing_timezone",
+ "description": "Event has no time zone and the message gives none: ask, never guess.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-partner@mtt.test",
+   "summary": "Partner call",
+   "start": "2026-12-02T13:00",
+   "tz": "floating",
+   "organizer": "priya@northwind.example.net",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "priya@northwind.example.net",
+   "subject": "Partner call",
+   "body": "Please move the partner call to Thursday at 15:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-009@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-009@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-partner@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "15:00",
+      "tz": null
+     },
+     "evidence_quote": "move the partner call to Thursday at 15:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-009@mail.example.com>": "needs_you:time_ambiguous"
+  },
+  "events": {
+   "evt-partner@mtt.test": "2026-12-02T13:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

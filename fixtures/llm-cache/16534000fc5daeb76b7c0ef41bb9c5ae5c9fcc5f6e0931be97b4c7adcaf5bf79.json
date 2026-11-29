@@ -1,0 +1,8 @@
+{
+ "key": "16534000fc5daeb76b7c0ef41bb9c5ae5c9fcc5f6e0931be97b4c7adcaf5bf79",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"final\":\"no_change\",\"reason\":\"The message is an order confirmation and does not contain any information about calendar events.\"}",
+ "prompt_tokens": 745,
+ "completion_tokens": 26,
+ "cost_usd": 0.0002885
+}

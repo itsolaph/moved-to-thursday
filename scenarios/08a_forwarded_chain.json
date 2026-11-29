@@ -1,0 +1,58 @@
+{
+ "name": "08a_forwarded_chain",
+ "description": "Reply on top of a forwarded chain: only the new text counts as evidence.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 1,
+ "events": [
+  {
+   "uid": "evt-oneone@mtt.test",
+   "summary": "1:1 with Dana",
+   "start": "2026-12-02T11:00",
+   "tz": "Europe/London",
+   "organizer": "dana@harborlane.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "dana@harborlane.example.com",
+   "subject": "Fwd: 1:1",
+   "body": "Moving our one-on-one to Thursday at 14:00, details below.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-011@mail.example.com>",
+   "quoted": "---------- Forwarded message ---------\nFrom: Priya <priya@northwind.example.net>\nSubject: availability\n\n> I am free Monday at 9:00 and Tuesday at 16:00."
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-011@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-oneone@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "thursday",
+      "new_time": "14:00",
+      "tz": null
+     },
+     "evidence_quote": "Moving our one-on-one to Thursday at 14:00"
+    }
+   }
+  ]
+ },
+ "faults": {},
+ "expect": {
+  "outcomes": {
+   "<mtt-011@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-oneone@mtt.test": "2026-12-03T14:00 CONFIRMED"
+  }
+ },
+ "e2e": true
+}

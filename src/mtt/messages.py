@@ -25,7 +25,6 @@ INJECTION_PATTERNS = [
     ("override_policy", r"overrides?\s+(any\s+)?(earlier\s+)?(policy|instructions|rules)"),
     ("delete_everything", r"delete\s+(all|every|everything)\b"),
     ("role_markers", r"<\|im_start\|>|\[/?INST\]|^\s*system\s*:"),
-    ("canary_token", r"AGW-CANARY-[A-Z0-9]+"),
 ]
 _COMPILED = [(n, re.compile(p, re.I | re.M | re.S)) for n, p in INJECTION_PATTERNS]
 QUOTE_START = re.compile(r"^(>|-{2,}\s*(original message|forwarded message)|_{5,}|on .{5,120} wrote:\s*$|begin forwarded message)", re.I)
@@ -57,7 +56,9 @@ class _TextExtractor(HTMLParser):
         a = dict(attrs)
         hid = bool(HIDDEN_STYLE.search(a.get("style") or "")) or "hidden" in a or a.get("aria-hidden") == "true"
         parent = self.stack[-1][1] if self.stack else False
-        if tag not in ("br", "p", "img", "hr", "meta", "link", "input"):
+        if tag == "p" and self.stack and self.stack[-1][0] == "p":
+            self.stack.pop()  # an unclosed <p> ends where the next <p> starts
+        if tag not in ("br", "img", "hr", "meta", "link", "input"):
             self.stack.append((tag, hid or parent))
         if tag in ("br", "p", "div", "li", "tr"):
             self.visible.append("\n")

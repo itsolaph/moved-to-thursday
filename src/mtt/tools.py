@@ -1,7 +1,7 @@
 """Tool dispatcher: the LLM may only call the allowlist. Anything else is rejected and audited."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 

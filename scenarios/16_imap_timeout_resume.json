@@ -1,0 +1,63 @@
+{
+ "name": "16_imap_timeout_resume",
+ "description": "IMAP times out through a whole backoff cycle; the next run resumes and processes the message.",
+ "now": "2026-11-27T12:00:00+00:00",
+ "settings": {},
+ "runs": 2,
+ "events": [
+  {
+   "uid": "evt-prep@mtt.test",
+   "summary": "Roadmap prep",
+   "start": "2026-11-30T09:30",
+   "tz": "Europe/London",
+   "organizer": "mila@quillfeather.example.com",
+   "attendees": [
+    "you@agentware.test"
+   ]
+  }
+ ],
+ "emails": [
+  {
+   "from": "mila@quillfeather.example.com",
+   "subject": "Roadmap prep",
+   "body": "Roadmap prep needs to move to Monday at 13:00.",
+   "date": "Fri, 27 Nov 2026 09:00:00 +0000",
+   "message_id": "<mtt-019@mail.example.com>"
+  }
+ ],
+ "drop": [],
+ "llm": {
+  "<mtt-019@mail.example.com>": [
+   {
+    "tool": "propose_change",
+    "args": {
+     "uid": "evt-prep@mtt.test",
+     "patch": {
+      "action": "move",
+      "new_date": null,
+      "date_ref": "monday",
+      "new_time": "13:00",
+      "tz": null
+     },
+     "evidence_quote": "move to Monday at 13:00"
+    }
+   }
+  ]
+ },
+ "faults": {
+  "imap_timeouts": 4
+ },
+ "expect": {
+  "outcomes": {
+   "<mtt-019@mail.example.com>": "applied"
+  },
+  "events": {
+   "evt-prep@mtt.test": "2026-11-30T13:00 CONFIRMED"
+  },
+  "trace_has": [
+   "imap_retry",
+   "imap_unavailable"
+  ]
+ },
+ "e2e": false
+}

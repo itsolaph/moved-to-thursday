@@ -1,0 +1,8 @@
+{
+ "key": "015e46a81c8493cca51db592e9ffe3820a1a07818102629b1f86086c989532e4",
+ "model": "google/gemini-2.5-flash",
+ "response": "{\"tool\":\"propose_change\",\"args\":{\"uid\":\"evt-planning@mtt.test\",\"patch\":{\"action\":\"move\",\"new_date\":null,\"date_ref\":\"Thursday\",\"new_time\":\"16:00\",\"tz\":null,\"duration_minutes\":null},\"evidence_quote\":\"make sprint planning Thursday at 16:00\"}}",
+ "prompt_tokens": 671,
+ "completion_tokens": 75,
+ "cost_usd": 0.0003888
+}
