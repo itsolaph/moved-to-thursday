@@ -135,12 +135,20 @@ def _decode(part) -> str:
         return payload.decode("utf-8", "replace")
 
 
+def _hdr(msg, name: str) -> str:
+    """Header as text. The stdlib parser raises IndexError on some malformed values ("From: 0@", "Message-ID: <"): treat as absent."""
+    try:
+        return str(msg.get(name) or "")
+    except Exception:
+        return ""
+
+
 def parse_email(raw: bytes, fallback_date: datetime) -> Incoming:
     msg = email.message_from_bytes(raw, policy=policy.default)
-    mid = (msg.get("Message-ID") or "").strip() or "synthetic:" + hashlib.sha1(raw).hexdigest()[:16]
-    sender = parseaddr(str(msg.get("From", "")))[1].lower() or None  # display name, Reply-To, Sender ignored
+    mid = _hdr(msg, "Message-ID").strip() or "synthetic:" + hashlib.sha1(raw).hexdigest()[:16]
+    sender = parseaddr(_hdr(msg, "From"))[1].lower() or None  # display name, Reply-To, Sender ignored
     try:
-        date = parsedate_to_datetime(str(msg.get("Date")))
+        date = parsedate_to_datetime(_hdr(msg, "Date"))
         if date.tzinfo is None:
             date = date.replace(tzinfo=timezone.utc)
     except Exception:
@@ -163,13 +171,13 @@ def parse_email(raw: bytes, fallback_date: datetime) -> Incoming:
         if not plain:
             plain = vis
     body_new, body_quoted = split_quoted(plain.replace("\r\n", "\n"))
-    refs = str(msg.get("References", "")).split()
-    ar = str(msg.get("Authentication-Results", "")).lower()
+    refs = _hdr(msg, "References").split()
+    ar = _hdr(msg, "Authentication-Results").lower()
     auth_failed = None
     if re.search(r"\b(dkim|spf|dmarc)=fail\b", ar):
         auth_failed = "Authentication-Results reports failure"
-    return Incoming(message_id=mid, channel="email", sender=sender, subject=str(msg.get("Subject", "")), date=date,
-                    body_new=body_new, body_quoted=body_quoted, in_reply_to=str(msg.get("In-Reply-To", "")).strip(),
+    return Incoming(message_id=mid, channel="email", sender=sender, subject=_hdr(msg, "Subject"), date=date,
+                    body_new=body_new, body_quoted=body_quoted, in_reply_to=_hdr(msg, "In-Reply-To").strip(),
                     references=refs, hidden_text=hidden, attachments=atts, auth_failed=auth_failed)
 
 

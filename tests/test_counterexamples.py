@@ -149,3 +149,31 @@ def test_c5_an_event_with_an_unknown_tzid_is_unsupported_and_the_queue_still_run
         assert S.status == "ok" and len(S.outcomes) == 2
         assert S.outcomes["<m0@mail.example.com>"] == "needs_you:unsupported"
         assert S.outcomes["<m1@mail.example.com>"] == "applied"
+
+
+# ---- C6: a malformed header cannot raise out of parse_email (and so cannot wedge the queue)
+HDR = st.text(alphabet=st.characters(blacklist_categories=("Cs", "Cc")), max_size=12) | st.text(alphabet="@<>\"'(),;:. ab0\\", max_size=10) | \
+    st.sampled_from(["0@", "x<", "<", "a@<", "@", "a@b@", '"a', "a <", "<a@>", "\x9b@"])
+
+
+@prop(150)
+@given(frm=HDR, date=HDR, subj=HDR, mid=st.none() | HDR, refs=HDR, irt=HDR, ar=HDR)
+def test_c6_parse_email_never_raises_on_malformed_headers(frm, date, subj, mid, refs, irt, ar):
+    from mtt.messages import parse_email
+    raw = (f"From: {frm}\nDate: {date}\nSubject: {subj}\nReferences: {refs}\nIn-Reply-To: {irt}\nAuthentication-Results: {ar}\n"
+           + (f"Message-ID: {mid}\n" if mid is not None else "") + "\nbody").encode("utf-8")
+    m = parse_email(raw, NOW)  # must not raise
+    assert m.channel == "email" and m.message_id
+
+
+@prop(6)
+@given(frm=st.sampled_from(["0@", "x<", "\x9b@", "a@<"]))
+def test_c6_a_message_with_an_unparsable_from_is_quarantined_and_the_rest_of_the_queue_runs(frm):
+    from mtt.mailbox import FakeMailbox
+    from mtt.scenario import build_eml
+    w = mini_world(2)
+    bad = b"From: " + frm.encode("utf-8") + b"\nSubject: x\nMessage-ID: <bad@x>\nDate: Fri, 27 Nov 2026 08:00:00 +0000\n\nMove it to Thursday at 15:00"
+    with tmpdir() as root:
+        _, cal, agent = make_agent(root, w, mailbox=FakeMailbox([bad, *[build_eml(e) for e in w["emails"]]]))
+        S = agent.run_once("r1")  # must not raise
+        assert S.outcomes["<bad@x>"] == "quarantined:stranger" and S.applied == 2 and S.status == "ok"
