@@ -85,7 +85,10 @@ def undo_change(cal: CalendarStore, db, audit, change_id: str, now: datetime, fo
     row = db.one("SELECT * FROM history WHERE change_id=? AND etag_after IS NOT NULL", (change_id,))
     if not row:
         return False, f"no applied change {change_id}"
-    if db.one("SELECT undone_by FROM changes WHERE change_id=?", (change_id,))["undone_by"]:
+    meta = db.one("SELECT undone_by FROM changes WHERE change_id=?", (change_id,))
+    if meta is None:  # an undo record ("undo-chg-...") has history but no `changes` row
+        return False, f"no applied change {change_id}"
+    if meta["undone_by"]:
         return False, "already undone"
     cur = cal.get_event(row["uid"])
     if cur is None:
