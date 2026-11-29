@@ -124,3 +124,28 @@ def test_c4_duration_minutes_from_the_model_never_inverts_an_event_or_aborts_the
         else:
             assert list(S.outcomes.values()) == ["applied"]
             assert e.end - e.start == timedelta(minutes=want if want else 30)
+
+
+# ---- C5: an event with a non-IANA TZID is "unsupported", it does not wedge every poll
+@prop(12)
+@given(tzid=st.sampled_from(["Eastern Standard Time", "W. Europe Standard Time", "Custom/Zone", "Europe", "GMT+0300", "Mars/Olympus_Mons"]),
+       other_first=st.booleans())
+def test_c5_an_event_with_an_unknown_tzid_is_unsupported_and_the_queue_still_runs(tzid, other_first):
+    from mtt.events import parse_event
+    w = mini_world(2)
+    odd = event_ics(w["events"][0]).replace("Europe/London", tzid)
+    ev = parse_event(odd)
+    assert ev.unsupported and "time zone" in ev.unsupported and ev.tzid is None
+    assert ev.local_start() == ev.start and ev.brief()["tz"] == "UTC"  # every consumer of the event can use it without a ZoneInfo lookup
+    for e in w["events"]:  # both events belong to the same organizer so that the odd one is listed for the sender
+        e["organizer"] = "org0@example.com"
+    w["emails"][1]["from"] = "org0@example.com"
+    order = [0, 1] if other_first else [1, 0]
+    w["emails"] = [w["emails"][i] for i in order]
+    with tmpdir() as root:
+        _, cal, agent = make_agent(root, w)
+        cal._data["evt-0@mtt.test"] = (odd, 1)
+        S = agent.run_once("r1")  # must not raise
+        assert S.status == "ok" and len(S.outcomes) == 2
+        assert S.outcomes["<m0@mail.example.com>"] == "needs_you:unsupported"
+        assert S.outcomes["<m1@mail.example.com>"] == "applied"

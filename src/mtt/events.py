@@ -60,7 +60,7 @@ def parse_event(ics: str, etag: str = "") -> EventView:
         raise Unsupported("no VEVENT")
     ev = vevents[0]
     uid = str(ev.get("UID"))
-    unsupported = None
+    unsupported, bad_tz = None, False
     if len(vevents) > 1 or ev.get("RRULE") or ev.get("RECURRENCE-ID"):
         unsupported = "recurring event (RRULE / overrides) is not changed unattended"
     ds = ev.get("DTSTART")
@@ -79,6 +79,11 @@ def parse_event(ics: str, etag: str = "") -> EventView:
         if tzid:
             tz_kind = "tzid"
             tzid = str(tzid)
+            try:
+                ZoneInfo(tzid)
+            except Exception:  # e.g. a Windows zone name: every later ZoneInfo(tzid) would raise and wedge the run
+                unsupported = unsupported or f"time zone {tzid!r} is not an IANA zone; not changed unattended"
+                tz_kind, tzid, s, bad_tz = "utc", None, s.astimezone(UTC), True
         else:
             tz_kind, tzid = "utc", None
     de = ev.get("DTEND")
@@ -88,6 +93,8 @@ def parse_event(ics: str, etag: str = "") -> EventView:
         e = s + ev.get("DURATION").dt
     else:
         e = s + timedelta(hours=1)
+    if bad_tz:
+        e = e.astimezone(UTC)
     org = addr_of(ev.get("ORGANIZER"))
     att_raw = ev.get("ATTENDEE")
     if att_raw is None:
