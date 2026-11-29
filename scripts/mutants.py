@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEST = "tests/test_regression_props.py"
+TESTS = {"B": "tests/test_regression_props.py", "I": "tests/test_invariants.py"}
 
 # id, bug, file, text that exists today, text that re-introduces the bug, tests (pytest -k expression)
 MUTANTS = [
@@ -61,13 +61,30 @@ MUTANTS = [
      'def make_llm(settings, egress=None, record=False) -> LLM:\n',
      'def make_llm(settings, egress=None, record=False) -> LLM:\n    if settings.llm_mode == "scripted":\n        from .fakes import FakeLLM\n        return FakeLLM()\n',
      "test_double"),
+    # ---- invariants (tests/test_invariants.py)
+    ("I1", "a cancel drops the event's UID instead of setting STATUS", "events.py", '        ev.add("status", "CANCELLED")', '        del ev["UID"]', "i1_rewrite"),
+    ("I2", "change cap off by one", "guards.py", "if changes_so_far >= cfg.max_changes:", "if changes_so_far > cfg.max_changes:", "i2_"),
+    ("I3", "history keeps the pre-write ICS as ics_after", "changes.py", '(after.ics, after.etag, hid))\n        db.execute("INSERT INTO changes', '(fresh.ics, after.etag, hid))\n        db.execute("INSERT INTO changes', "i3_"),
+    ("I4", "undo restores the post-change ICS", "changes.py", 'restored = rewrite_ics(row["ics_before"]', 'restored = rewrite_ics(row["ics_after"]', "i4_"),
+    ("I5", "processed-message check removed", "agent.py", "if self.db.is_processed(m.message_id):", "if False:", "i5_"),
+    ("I6a", "minimum lead time not enforced", "guards.py", "if ev.start - now < lead:", "if False:", "i6_an_applied"),
+    ("I6b", "allowed hours not enforced", "guards.py", "if not (cfg.allowed_start_hour <= h <= cfg.allowed_end_hour):", "if False:", "i6_"),
+    ("I7", "DST gap/overlap check removed", "timeutil.py", "if a.utcoffset() != b.utcoffset():", "if False:", "i7_"),
+    ("I8a", "authority guard accepts everyone", "guards.py", "if s == ev.organizer or s in ev.attendees:", "if True:", "i8_an_event"),
+    ("I8b", "sender taken from Reply-To", "messages.py", 'parseaddr(str(msg.get("From", "")))', 'parseaddr(str(msg.get("Reply-To") or msg.get("From", "")))', "i8_the_sender"),
+    ("I9a", "IMAP opened read-write", "mailbox.py", "c.select(self.mailbox, readonly=True)", "c.select(self.mailbox, readonly=False)", "i9_"),
+    ("I9b", "IMAP fetch sets \\Seen", "mailbox.py", '"(BODY.PEEK[])"', '"(BODY[])"', "i9_"),
+    ("I10", "LLM call skips the egress check", "llm.py", 'self.egress.check(self.s.openrouter_url, "llm")', "pass", "i10_the_llm"),
+    ("I11", "evidence quote not searched in the message", "guards.py", "if q not in norm_ws(body_new):", "if False:", "i11_"),
+    ("I12", "kill check is a no-op", "kill.py", '        if self.engaged():\n            raise Killed("kill switch engaged")', "        pass", "i12_"),
+    ("I13", "audit UPDATE trigger disabled", "db.py", "audit_no_update BEFORE UPDATE ON audit BEGIN", "audit_no_update BEFORE UPDATE ON audit WHEN 0 BEGIN", "i13_"),
 ]
 
 
-def run(scratch: Path, k: str) -> subprocess.CompletedProcess:
+def run(scratch: Path, k: str, test: str) -> subprocess.CompletedProcess:
     env_path = f"{scratch / 'src'}"
     return subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-o", f"pythonpath={env_path} tests",
-                           TEST, "-k", k], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "PYTHONPATH": env_path})
+                           test, "-k", k], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "PYTHONPATH": env_path})
 
 
 def main(argv: list[str]) -> int:
@@ -85,9 +102,10 @@ def main(argv: list[str]) -> int:
                 rows.append((mid, bug, "NOT APPLIED (pattern not found exactly once)"))
                 bad += 1
                 continue
-            control = run(scratch, k)  # unmodified copy: the property must pass
+            test = TESTS[mid[0]]
+            control = run(scratch, k, test)  # unmodified copy: the property must pass
             f.write_text(text.replace(old, new))
-            mutant = run(scratch, k)
+            mutant = run(scratch, k, test)
             failed = [ln for ln in mutant.stdout.splitlines() if ln.startswith("FAILED")]
             ok = control.returncode == 0 and mutant.returncode != 0 and bool(failed)
             bad += not ok
