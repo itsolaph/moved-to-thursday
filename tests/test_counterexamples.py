@@ -177,3 +177,22 @@ def test_c6_a_message_with_an_unparsable_from_is_quarantined_and_the_rest_of_the
         _, cal, agent = make_agent(root, w, mailbox=FakeMailbox([bad, *[build_eml(e) for e in w["emails"]]]))
         S = agent.run_once("r1")  # must not raise
         assert S.outcomes["<bad@x>"] == "quarantined:stranger" and S.applied == 2 and S.status == "ok"
+
+
+# ---- C7: INSERT OR REPLACE cannot overwrite an audit row (SQLite skips DELETE triggers for REPLACE)
+@prop(20)
+@given(stmt=st.sampled_from(["INSERT OR REPLACE INTO audit(id,run_id,seq,ts,type,body) VALUES({id},'evil',9,'t','x','forged')",
+                             "REPLACE INTO audit(id,run_id,seq,ts,type,body) VALUES({id},'evil',9,'t','x','forged')"]), n=st.integers(1, 4), pick=st.integers(1, 4))
+def test_c7_audit_rows_cannot_be_overwritten_with_replace(stmt, n, pick):
+    import sqlite3
+
+    import pytest
+    db = DB(":memory:")
+    for i in range(n):
+        db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES('r',?,'t','a','{}')", (i,))
+    snap = db.rows("SELECT * FROM audit ORDER BY id")
+    with pytest.raises(sqlite3.DatabaseError):
+        db.execute(stmt.format(id=min(pick, n)))
+    assert db.rows("SELECT * FROM audit ORDER BY id") == snap
+    db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES('r',99,'t','a','{}')")  # plain appends still work
+    assert len(db.rows("SELECT * FROM audit")) == n + 1

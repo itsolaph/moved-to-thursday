@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS runs(run_id TEXT PRIMARY KEY, started TEXT, ended TEX
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, seq INTEGER, ts TEXT, type TEXT, body TEXT);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
+-- INSERT OR REPLACE would overwrite a row without firing the DELETE trigger (SQLite skips it unless recursive triggers are on)
+CREATE TRIGGER IF NOT EXISTS audit_no_replace BEFORE INSERT ON audit WHEN EXISTS(SELECT 1 FROM audit WHERE id=NEW.id)
+  BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
 """
 
 
