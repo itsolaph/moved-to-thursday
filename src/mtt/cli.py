@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import sys
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,18 +37,13 @@ def cmd_replay(a, s: Settings) -> int:
     return 0
 
 
-class run_lock:  # noqa: N801  one run at a time per state dir (watch loop vs `mtt run`)
-    def __init__(self, s: Settings):
-        s.state_dir.mkdir(parents=True, exist_ok=True)
-        self.f = open(s.state_dir / "run.lock", "w")  # noqa: SIM115
-
-    def __enter__(self):
-        import fcntl
-        fcntl.flock(self.f, fcntl.LOCK_EX)
-
-    def __exit__(self, *a):
-        import fcntl
-        fcntl.flock(self.f, fcntl.LOCK_UN)
+@contextmanager
+def run_lock(s: Settings):
+    """One run at a time per state dir (watch loop vs `mtt run`)."""
+    s.state_dir.mkdir(parents=True, exist_ok=True)
+    with open(s.state_dir / "run.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
 
 
 def cmd_run(a, s: Settings) -> int:

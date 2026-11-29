@@ -141,7 +141,9 @@ class Agent:
                 self.audit.emit("imap_retry", attempt=i, backoff_s=d, error=type(err).__name__)
             try:
                 for _, raw in with_backoff(lambda: self.mailbox.fetch_new(seen), sleep=self.sleep, on_retry=retry):
-                    out.append(parse_email(raw, now))
+                    m = parse_email(raw, now)
+                    if m.message_id not in seen:  # no Message-ID header: the mailbox cannot filter it, its synthetic id can
+                        out.append(m)
             except (TimeoutError, OSError) as e:
                 self.audit.emit("imap_unavailable", error=type(e).__name__, note="will resume next run")
         for name, content in read_drop(self.s.drop_dir):
@@ -192,11 +194,10 @@ class Agent:
             reasons.append(f"sender {m.sender} is not organizer or attendee of any event in the window")
         if m.auth_failed:
             reasons.append(m.auth_failed)
-        inj = findings
-        if inj:
-            reasons.append("instruction-like or hidden content: " + "; ".join(f"{f['where']}:{f['pattern']}" for f in inj[:6]))
+        if findings:
+            reasons.append("instruction-like or hidden content: " + "; ".join(f"{f['where']}:{f['pattern']}" for f in findings[:6]))
         if reasons:
-            return self._quarantine(m, reasons, injection=bool(inj))
+            return self._quarantine(m, reasons, injection=bool(findings))
         bad_date = find_impossible_date(m.body_new)
         if bad_date:
             self.audit.emit("guard", message_id=m.message_id, guard="impossible_date", ok=False,
@@ -304,16 +305,16 @@ class Agent:
         def plan(fresh: EventView) -> Plan:
             if guard_unsupported(fresh).ok is False:
                 return Plan("blocked", reason=fresh.unsupported, guard="unsupported_event")
-            if action == "cancel":
-                if fresh.status == "CANCELLED":
-                    return Plan("noop", reason="already cancelled")
-                return Plan("write", rewrite_ics(fresh.ics, cancel=True, now=now, sequence_floor=fresh.sequence),
-                            lambda a: a.status == "CANCELLED")
-            if fresh.start == new_start and fresh.end == new_end:
+            if action == "cancel" and fresh.status == "CANCELLED":
+                return Plan("noop", reason="already cancelled")
+            if action == "move" and fresh.start == new_start and fresh.end == new_end:
                 return Plan("noop", reason="event already at the requested time")
-            bad = [x for x in guard_policy(self.policy, fresh, action, new_start, now, self.changes_n)]
+            bad = guard_policy(self.policy, fresh, action, new_start, now, self.changes_n)  # the event may have changed since we read it
             if bad:
                 return Plan("blocked", reason=bad[0].reason, guard=bad[0].guard)
+            if action == "cancel":
+                return Plan("write", rewrite_ics(fresh.ics, cancel=True, now=now, sequence_floor=fresh.sequence),
+                            lambda a: a.status == "CANCELLED")
             return Plan("write", rewrite_ics(fresh.ics, new_start=new_start, new_end=new_end, now=now, sequence_floor=fresh.sequence),
                         lambda a: a.start == new_start and a.end == new_end)
 

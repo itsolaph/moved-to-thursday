@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -16,11 +16,9 @@ def event_ics(spec: dict) -> str:
     tz = spec.get("tz", "UTC")
     naive = datetime.fromisoformat(spec["start"])
     mins = int(spec.get("minutes", 30))
-    from datetime import timedelta
     if tz == "floating":
         start, tzid = naive, None
     elif tz == "UTC":
-        from datetime import timezone
         start, tzid = naive.replace(tzinfo=timezone.utc), None
     else:
         start, tzid = naive.replace(tzinfo=ZoneInfo(tz)), tz

@@ -17,7 +17,6 @@ class Audit:
         self.path = self.dir / f"run-{run_id}.jsonl"
         self.seq = 0
         self._lock = threading.Lock()
-        self.listeners: list = []
         self._held: list[tuple[dict, str]] | None = None
 
     def hold(self) -> None:
@@ -38,7 +37,7 @@ class Audit:
         with open(self.path, "a", encoding="utf-8") as f:  # append-only
             f.write(line + "\n")
         self.db.execute("INSERT INTO audit(run_id,seq,ts,type,body) VALUES(?,?,?,?,?)",
-                        (self.run_id, rec["seq"], rec["ts"], rec["type"], line))
+                        (self.run_id, rec["seq"], rec["ts"], rec["type"], line), durable=False)
 
     def emit(self, type_: str, **body) -> dict:
         with self._lock:
@@ -50,14 +49,8 @@ class Audit:
                 self._held.append((rec, line))
             else:
                 self._write(rec, line)
-        for fn in self.listeners:
-            fn(rec)
         return rec
 
 
 def read_trace(path: str | Path) -> list[dict]:
-    out = []
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            out.append(json.loads(line))
-    return out
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]

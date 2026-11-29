@@ -14,6 +14,7 @@ SAFE_ABBREV = {"UTC": "UTC", "GMT": "UTC", "Z": "UTC", "WIB": "Asia/Jakarta", "J
                "KST": "Asia/Seoul", "SGT": "Asia/Singapore", "HKT": "Asia/Hong_Kong",
                "PST": "America/Los_Angeles", "PDT": "America/Los_Angeles", "EST": "America/New_York",
                "EDT": "America/New_York", "CET": "Europe/Paris", "CEST": "Europe/Paris"}
+MAX_DURATION_MINUTES = 31 * 24 * 60
 AMBIGUOUS_ABBREV = {"CST", "IST", "BST", "MST", "AST", "ECT", "PT", "ET", "CT", "MT"}
 
 
@@ -86,8 +87,15 @@ def _relative(ref: str, base: date) -> date | tuple[str, str]:
 def resolve_new_start(patch: dict, ev: EventView, msg_date: datetime, now: datetime) -> Resolved | Rejected:
     """patch keys used: new_date (YYYY-MM-DD | MM-DD), date_ref, new_time (HH:MM), tz, duration_minutes."""
     dur = ev.end - ev.start
-    if patch.get("duration_minutes"):
-        dur = timedelta(minutes=int(patch["duration_minutes"]))
+    if patch.get("duration_minutes"):  # model output: only a positive whole number of minutes (at most 31 days) is accepted
+        try:
+            mins = int(patch["duration_minutes"])
+        except (TypeError, ValueError, OverflowError):
+            mins = 0
+        if isinstance(patch["duration_minutes"], bool) or not 1 <= mins <= MAX_DURATION_MINUTES:
+            return Rejected("impossible", f"invalid duration {str(patch['duration_minutes'])[:40]!r}",
+                            f"How long should '{ev.summary}' last after the move?")
+        dur = timedelta(minutes=mins)
     if not (patch.get("new_date") or patch.get("date_ref") or patch.get("new_time")):
         return Rejected("ambiguous", "no new date or time was stated", f"What new date/time should '{ev.summary}' move to?")
     ev_tz = ZoneInfo(ev.tzid) if ev.tzid else None

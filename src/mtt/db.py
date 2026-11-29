@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS runs(run_id TEXT PRIMARY KEY, started TEXT, ended TEX
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, seq INTEGER, ts TEXT, type TEXT, body TEXT);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
+-- INSERT OR REPLACE would overwrite a row without firing the DELETE trigger (SQLite skips it unless recursive triggers are on)
+CREATE TRIGGER IF NOT EXISTS audit_no_replace BEFORE INSERT ON audit WHEN EXISTS(SELECT 1 FROM audit WHERE id=NEW.id)
+  BEGIN SELECT RAISE(ABORT,'audit is append-only'); END;
 """
 
 
@@ -27,6 +30,7 @@ class DB:
     def __init__(self, path: str | Path = ":memory:"):
         if str(path) != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.file = str(path) != ":memory:"
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
@@ -36,8 +40,13 @@ class DB:
                 self.conn.execute("PRAGMA busy_timeout=5000")
             self.conn.executescript(SCHEMA)
 
-    def execute(self, sql: str, args: tuple = ()):
+    def execute(self, sql: str, args: tuple = (), durable: bool = True):
+        """Run and commit one statement. `durable` statements (history snapshots, changes, processed ids, questions) are fsynced
+        before this returns; the audit mirror is not (WAL + synchronous=NORMAL): its JSONL twin is not fsynced either, and the next
+        durable commit syncs everything written before it."""
         with self.lock:
+            if self.file:
+                self.conn.execute("PRAGMA synchronous=FULL" if durable else "PRAGMA synchronous=NORMAL")
             cur = self.conn.execute(sql, args)
             self.conn.commit()
             return cur

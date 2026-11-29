@@ -95,8 +95,5 @@ def with_backoff(fn, *, delays=(1, 2, 4), sleep=time.sleep, on_retry=None):
 def read_drop(folder: Path) -> list[tuple[str, str]]:
     if not folder.exists():
         return []
-    out = []
-    for p in sorted(folder.iterdir()):
-        if p.is_file() and p.suffix.lower() in {".txt", ".html", ".htm", ".csv", ".json", ".md"}:
-            out.append((p.name, p.read_text(encoding="utf-8", errors="replace")))
-    return out
+    return [(p.name, p.read_text(encoding="utf-8", errors="replace")) for p in sorted(folder.iterdir())
+            if p.is_file() and p.suffix.lower() in {".txt", ".html", ".htm", ".csv", ".json", ".md"}]

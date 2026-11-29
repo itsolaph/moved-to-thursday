@@ -1,8 +1,9 @@
 """Event model: parse and rewrite ICS. Prompt context is built from parsed fields, never raw ICS."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from icalendar import Calendar
@@ -54,13 +55,21 @@ class EventView:
 
 
 def parse_event(ics: str, etag: str = "") -> EventView:
+    """Parsed view of one ICS object. Parsing is the dominant cost of a run and the same object is read many times (list, get, undo, verify),
+    so results are memoised on (ics, etag); each caller gets its own copy of the one mutable field."""
+    v = _parse_event(ics, etag)
+    return replace(v, attendees=list(v.attendees))
+
+
+@lru_cache(maxsize=512)
+def _parse_event(ics: str, etag: str) -> EventView:
     cal = Calendar.from_ical(ics)
     vevents = [c for c in cal.walk("VEVENT")]
     if not vevents:
         raise Unsupported("no VEVENT")
     ev = vevents[0]
     uid = str(ev.get("UID"))
-    unsupported = None
+    unsupported, bad_tz = None, False
     if len(vevents) > 1 or ev.get("RRULE") or ev.get("RECURRENCE-ID"):
         unsupported = "recurring event (RRULE / overrides) is not changed unattended"
     ds = ev.get("DTSTART")
@@ -79,6 +88,11 @@ def parse_event(ics: str, etag: str = "") -> EventView:
         if tzid:
             tz_kind = "tzid"
             tzid = str(tzid)
+            try:
+                ZoneInfo(tzid)
+            except Exception:  # e.g. a Windows zone name: every later ZoneInfo(tzid) would raise and wedge the run
+                unsupported = unsupported or f"time zone {tzid!r} is not an IANA zone; not changed unattended"
+                tz_kind, tzid, s, bad_tz = "utc", None, s.astimezone(UTC), True
         else:
             tz_kind, tzid = "utc", None
     de = ev.get("DTEND")
@@ -88,6 +102,8 @@ def parse_event(ics: str, etag: str = "") -> EventView:
         e = s + ev.get("DURATION").dt
     else:
         e = s + timedelta(hours=1)
+    if bad_tz:
+        e = e.astimezone(UTC)
     org = addr_of(ev.get("ORGANIZER"))
     att_raw = ev.get("ATTENDEE")
     if att_raw is None:
@@ -102,8 +118,20 @@ def parse_event(ics: str, etag: str = "") -> EventView:
                      location=str(ev.get("LOCATION", "")))
 
 
+def _add_times(ev, start: datetime, end: datetime, tzid: str | None, floating: bool) -> None:
+    """DTSTART/DTEND in the event's own representation: its TZID, floating (no zone), or UTC."""
+    conv = (lambda d: d.astimezone(ZoneInfo(tzid))) if tzid else (lambda d: d.replace(tzinfo=None)) if floating else (lambda d: d.astimezone(UTC))
+    ev.add("dtstart", conv(start))
+    ev.add("dtend", conv(end))
+
+
 def build_ics(uid, summary, start: datetime, end: datetime, tzid: str | None, organizer: str,
               attendees: list[str], status="CONFIRMED", description="", location="") -> str:
+    return _build_ics(uid, summary, start, end, tzid, organizer, tuple(attendees), status, description, location)
+
+
+@lru_cache(maxsize=512)  # pure in its arguments (fixed DTSTAMP); building the VTIMEZONE is the slow part
+def _build_ics(uid, summary, start, end, tzid, organizer, attendees, status, description, location) -> str:
     cal = Calendar()
     cal.add("prodid", "-//Moved To Thursday//seed//EN")
     cal.add("version", "2.0")
@@ -111,16 +139,7 @@ def build_ics(uid, summary, start: datetime, end: datetime, tzid: str | None, or
     ev.add("uid", uid)
     ev.add("dtstamp", datetime(2026, 11, 20, 9, 0, tzinfo=UTC))
     ev.add("summary", summary)
-    if tzid:
-        tz = ZoneInfo(tzid)
-        ev.add("dtstart", start.astimezone(tz))
-        ev.add("dtend", end.astimezone(tz))
-    elif start.tzinfo is None:
-        ev.add("dtstart", start)
-        ev.add("dtend", end)
-    else:
-        ev.add("dtstart", start.astimezone(UTC))
-        ev.add("dtend", end.astimezone(UTC))
+    _add_times(ev, start, end, tzid, floating=start.tzinfo is None)
     if organizer:
         ev.add("organizer", f"mailto:{organizer}")
     for a in attendees:
@@ -146,16 +165,7 @@ def rewrite_ics(ics: str, *, new_start: datetime | None = None, new_end: datetim
         for k in ("DTSTART", "DTEND", "DURATION"):
             if k in ev:
                 del ev[k]
-        if cur.tzid:
-            tz = ZoneInfo(cur.tzid)
-            ev.add("dtstart", new_start.astimezone(tz))
-            ev.add("dtend", new_end.astimezone(tz))
-        elif cur.tz_kind == "floating":
-            ev.add("dtstart", new_start.replace(tzinfo=None))
-            ev.add("dtend", new_end.replace(tzinfo=None))
-        else:
-            ev.add("dtstart", new_start.astimezone(UTC))
-            ev.add("dtend", new_end.astimezone(UTC))
+        _add_times(ev, new_start, new_end, cur.tzid, floating=cur.tz_kind == "floating")
     if cancel:
         if "STATUS" in ev:
             del ev["STATUS"]

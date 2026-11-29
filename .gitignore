@@ -9,3 +9,4 @@ STOP-verify.txt
 .ruff_cache/
 *.egg-info/
 drop/
+.hypothesis/

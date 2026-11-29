@@ -1,7 +1,6 @@
 """Kill switch: KILL file (shared across processes), in-process flag, abortable calls."""
 from __future__ import annotations
 
-import concurrent.futures as cf
 import threading
 import time
 from pathlib import Path
@@ -36,20 +35,27 @@ class KillSwitch:
             self.path.unlink()
 
     def run_abortable(self, fn, poll: float = 0.05, timeout: float = 120.0):
-        """Run fn in a worker thread; poll the switch. On kill the future is abandoned (result discarded)
-        and Killed raised at once, so no later write can depend on it."""
-        ex = cf.ThreadPoolExecutor(max_workers=1)
-        fut = ex.submit(fn)
+        """Run fn in a daemon worker thread; poll the switch. On kill the call is abandoned (result discarded) and Killed raised at
+        once, so no later write can depend on it. A daemon thread, so an abandoned call (an HTTP request may run for up to its
+        timeout) cannot hold the process open at exit."""
+        box: dict = {}
+        done = threading.Event()
+
+        def work():
+            try:
+                box["result"] = fn()
+            except BaseException as e:  # noqa: BLE001  re-raised in the caller
+                box["error"] = e
+            finally:
+                done.set()
+
+        threading.Thread(target=work, daemon=True).start()
         t0 = time.monotonic()
-        try:
-            while True:
-                try:
-                    return fut.result(timeout=poll)
-                except cf.TimeoutError:
-                    if self.engaged():
-                        fut.cancel()
-                        raise Killed("kill switch engaged during LLM call") from None
-                    if time.monotonic() - t0 > timeout:
-                        raise TimeoutError("call timed out") from None
-        finally:
-            ex.shutdown(wait=False, cancel_futures=True)
+        while not done.wait(poll):
+            if self.engaged():
+                raise Killed("kill switch engaged during LLM call")
+            if time.monotonic() - t0 > timeout:
+                raise TimeoutError("call timed out")
+        if "error" in box:
+            raise box["error"]
+        return box["result"]
