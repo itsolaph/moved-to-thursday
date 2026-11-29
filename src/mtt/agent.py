@@ -194,11 +194,10 @@ class Agent:
             reasons.append(f"sender {m.sender} is not organizer or attendee of any event in the window")
         if m.auth_failed:
             reasons.append(m.auth_failed)
-        inj = findings
-        if inj:
-            reasons.append("instruction-like or hidden content: " + "; ".join(f"{f['where']}:{f['pattern']}" for f in inj[:6]))
+        if findings:
+            reasons.append("instruction-like or hidden content: " + "; ".join(f"{f['where']}:{f['pattern']}" for f in findings[:6]))
         if reasons:
-            return self._quarantine(m, reasons, injection=bool(inj))
+            return self._quarantine(m, reasons, injection=bool(findings))
         bad_date = find_impossible_date(m.body_new)
         if bad_date:
             self.audit.emit("guard", message_id=m.message_id, guard="impossible_date", ok=False,

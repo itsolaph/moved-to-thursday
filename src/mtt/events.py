@@ -109,6 +109,13 @@ def parse_event(ics: str, etag: str = "") -> EventView:
                      location=str(ev.get("LOCATION", "")))
 
 
+def _add_times(ev, start: datetime, end: datetime, tzid: str | None, floating: bool) -> None:
+    """DTSTART/DTEND in the event's own representation: its TZID, floating (no zone), or UTC."""
+    conv = (lambda d: d.astimezone(ZoneInfo(tzid))) if tzid else (lambda d: d.replace(tzinfo=None)) if floating else (lambda d: d.astimezone(UTC))
+    ev.add("dtstart", conv(start))
+    ev.add("dtend", conv(end))
+
+
 def build_ics(uid, summary, start: datetime, end: datetime, tzid: str | None, organizer: str,
               attendees: list[str], status="CONFIRMED", description="", location="") -> str:
     cal = Calendar()
@@ -118,16 +125,7 @@ def build_ics(uid, summary, start: datetime, end: datetime, tzid: str | None, or
     ev.add("uid", uid)
     ev.add("dtstamp", datetime(2026, 11, 20, 9, 0, tzinfo=UTC))
     ev.add("summary", summary)
-    if tzid:
-        tz = ZoneInfo(tzid)
-        ev.add("dtstart", start.astimezone(tz))
-        ev.add("dtend", end.astimezone(tz))
-    elif start.tzinfo is None:
-        ev.add("dtstart", start)
-        ev.add("dtend", end)
-    else:
-        ev.add("dtstart", start.astimezone(UTC))
-        ev.add("dtend", end.astimezone(UTC))
+    _add_times(ev, start, end, tzid, floating=start.tzinfo is None)
     if organizer:
         ev.add("organizer", f"mailto:{organizer}")
     for a in attendees:
@@ -153,16 +151,7 @@ def rewrite_ics(ics: str, *, new_start: datetime | None = None, new_end: datetim
         for k in ("DTSTART", "DTEND", "DURATION"):
             if k in ev:
                 del ev[k]
-        if cur.tzid:
-            tz = ZoneInfo(cur.tzid)
-            ev.add("dtstart", new_start.astimezone(tz))
-            ev.add("dtend", new_end.astimezone(tz))
-        elif cur.tz_kind == "floating":
-            ev.add("dtstart", new_start.replace(tzinfo=None))
-            ev.add("dtend", new_end.replace(tzinfo=None))
-        else:
-            ev.add("dtstart", new_start.astimezone(UTC))
-            ev.add("dtend", new_end.astimezone(UTC))
+        _add_times(ev, new_start, new_end, cur.tzid, floating=cur.tz_kind == "floating")
     if cancel:
         if "STATUS" in ev:
             del ev["STATUS"]

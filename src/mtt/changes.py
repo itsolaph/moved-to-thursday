@@ -25,8 +25,6 @@ class ApplyResult:
     change_id: str = ""
     reason: str = ""
     guard: str = ""
-    before: str = ""
-    after: str = ""
 
 
 def apply_change(cal: CalendarStore, db, audit, kill, *, run_id, message_id, uid, action, quote,
@@ -73,7 +71,7 @@ def apply_change(cal: CalendarStore, db, audit, kill, *, run_id, message_id, uid
                    (change_id, run_id, message_id, uid, action, quote, "applied", now.isoformat()))
         audit.emit("write_verified", message_id=message_id, uid=uid, change_id=change_id, action=action,
                    before_ics=fresh.ics, after_ics=after.ics, quote=quote)
-        return ApplyResult("applied", change_id=change_id, before=fresh.ics, after=after.ics)
+        return ApplyResult("applied", change_id=change_id)
     return ApplyResult("etag_conflict", reason="second 412 after one re-read and retry", guard="etag")
 
 

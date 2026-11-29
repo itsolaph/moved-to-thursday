@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -38,7 +38,6 @@ class Settings:
     fixed_now: str | None = None
     price_in_per_m: float = 0.30
     price_out_per_m: float = 2.50
-    egress_extra: list[str] = field(default_factory=list)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -69,7 +68,7 @@ class Settings:
         return urlparse(self.openrouter_url).hostname or ""
 
     def egress_allow(self) -> set[str]:
-        hosts = {self.llm_host(), urlparse(self.caldav_url).hostname or "", *self.egress_extra}
+        hosts = {self.llm_host(), urlparse(self.caldav_url).hostname or ""}
         return {h for h in hosts if h}
 
     @property

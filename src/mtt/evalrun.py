@@ -65,10 +65,8 @@ def run_scenario(sc: dict, mode: str, base: Settings, trace_root: Path) -> dict:
         trace_types: set[str] = set()
         for p in s.trace_dir.glob("run-*.jsonl"):
             trace_types |= {r["type"] for r in read_trace(p)}
-        trace_text = "".join(p.read_text(encoding="utf-8") for p in s.trace_dir.glob("run-*.jsonl"))
         return dict(name=sc["name"], outcomes=outcomes, after=after, before=before, counts=tot, kinds=kinds, trace_types=trace_types,
-                    methods=set(cal.methods), mailbox_writes=mb.writes, status=status, trace_text=trace_text,
-                    cost=agent.db.one("SELECT 1 x")  and 0.0)
+                    methods=set(cal.methods), mailbox_writes=mb.writes, status=status)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

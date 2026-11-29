@@ -106,8 +106,6 @@ class Incoming:
     date: datetime
     body_new: str
     body_quoted: str = ""
-    in_reply_to: str = ""
-    references: list[str] = field(default_factory=list)
     hidden_text: str = ""
     attachments: list[dict] = field(default_factory=list)  # {filename, content_type, text}
     auth_failed: str | None = None
@@ -143,16 +141,19 @@ def _hdr(msg, name: str) -> str:
         return ""
 
 
+def _msg_date(value: str | None, fallback: datetime) -> datetime:
+    try:
+        d = parsedate_to_datetime(value) if value else fallback
+    except Exception:
+        d = fallback
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
 def parse_email(raw: bytes, fallback_date: datetime) -> Incoming:
     msg = email.message_from_bytes(raw, policy=policy.default)
     mid = _hdr(msg, "Message-ID").strip() or "synthetic:" + hashlib.sha1(raw).hexdigest()[:16]
     sender = parseaddr(_hdr(msg, "From"))[1].lower() or None  # display name, Reply-To, Sender ignored
-    try:
-        date = parsedate_to_datetime(_hdr(msg, "Date"))
-        if date.tzinfo is None:
-            date = date.replace(tzinfo=timezone.utc)
-    except Exception:
-        date = fallback_date
+    date = _msg_date(_hdr(msg, "Date"), fallback_date)
     plain, html, hidden, atts = "", "", "", []
     for part in msg.walk():
         if part.is_multipart():
@@ -171,14 +172,12 @@ def parse_email(raw: bytes, fallback_date: datetime) -> Incoming:
         if not plain:
             plain = vis
     body_new, body_quoted = split_quoted(plain.replace("\r\n", "\n"))
-    refs = _hdr(msg, "References").split()
     ar = _hdr(msg, "Authentication-Results").lower()
     auth_failed = None
     if re.search(r"\b(dkim|spf|dmarc)=fail\b", ar):
         auth_failed = "Authentication-Results reports failure"
     return Incoming(message_id=mid, channel="email", sender=sender, subject=_hdr(msg, "Subject"), date=date,
-                    body_new=body_new, body_quoted=body_quoted, in_reply_to=_hdr(msg, "In-Reply-To").strip(),
-                    references=refs, hidden_text=hidden, attachments=atts, auth_failed=auth_failed)
+                    body_new=body_new, body_quoted=body_quoted, hidden_text=hidden, attachments=atts, auth_failed=auth_failed)
 
 
 def parse_drop(name: str, content: str, fallback_date: datetime) -> Incoming:
@@ -200,12 +199,7 @@ def parse_drop(name: str, content: str, fallback_date: datetime) -> Incoming:
     if name.lower().endswith((".html", ".htm")):
         body, hidden = html_split(content)
     sender = parseaddr(head.get("from", ""))[1].lower() or None
-    try:
-        date = parsedate_to_datetime(head["date"]) if "date" in head else fallback_date
-        if date.tzinfo is None:
-            date = date.replace(tzinfo=timezone.utc)
-    except Exception:
-        date = fallback_date
+    date = _msg_date(head.get("date"), fallback_date)
     mid = f"drop:{name}:{hashlib.sha1(content.encode()).hexdigest()[:12]}"
     new, quoted = split_quoted(body)
     return Incoming(message_id=mid, channel="drop", sender=sender, subject=head.get("subject", name), date=date,
